@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "rpgmv",
+  "artifacts": [
+    "rust\\record-fixtures\\rpgmv-pack\\Completed"
+  ],
+  "stats": {
+    "files": 1,
+    [..],
+    "resources": {
+      "files": 4,
+      "inputBytes": 465,
+      "estimatedTempBytes": 1395,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmv",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0
+  },
+  "translationQuality": {
+    "mechanical": "pass",
+    "language": "pass",
+    "context": "not-run",
+    "semantics": "not-run",
+    "entriesChecked": 1,
+    "sourcePreserved": 1,
+    "issueCount": 0,
+    "omittedCount": 0,
+    "issues": []
+  },
+  "validation": {
+    "profile": "rpgmv",
+    "ok": true,
+    "filesChecked": 1,
+    "entriesChecked": 1,
+    "validEntries": 1,
+    "invalidEntries": 0,
+    "encodingCounts": {
+      "utf8": 1,
+      "shiftJis": 0,
+      "unknown": 0
+    },
+    "encodingWarnings": 0,
+    "tokenErrors": 0,
+    "issues": []
+  }
+}

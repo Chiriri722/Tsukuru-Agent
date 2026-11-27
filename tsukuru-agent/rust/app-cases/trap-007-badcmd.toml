@@ -1,0 +1,4 @@
+bin.name = "tsukuru-agent"
+args = ["badcmd", "--request", "-"]
+status.code = 1
+fs.sandbox = true

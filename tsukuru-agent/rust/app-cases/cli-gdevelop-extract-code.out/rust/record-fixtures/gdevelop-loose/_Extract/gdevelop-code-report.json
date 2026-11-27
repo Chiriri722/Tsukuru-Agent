@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "profile": "gdevelop-code-static",
+  "files": [
+    "code0.js"
+  ],
+  "safeCandidates": 1,
+  "ambiguousCandidates": [],
+  "parseErrors": []
+}

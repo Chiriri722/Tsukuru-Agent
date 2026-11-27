@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {},
+  "warnings": [],
+  "error": {
+    "code": "E_REQUEST_INVALID",
+    "message": "--request <file|-> 인수가 필요합니다. 사용법: tsukuru-agent run --request <request.json|->"
+  }
+}

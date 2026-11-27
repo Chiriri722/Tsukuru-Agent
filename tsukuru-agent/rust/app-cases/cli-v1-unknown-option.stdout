@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "format": "rpgmv",
+  "artifacts": [],
+  "stats": {
+    "entries": 1,
+    "score": 75,
+    "files": 1,
+    "invalidEntries": 0,
+    "tokenErrors": 0,
+    "encodingWarnings": 0,
+    "resources": {
+      "files": 4,
+      "inputBytes": 465,
+      "estimatedTempBytes": 0,
+      [..],
+      "freeSpaceChecked": true
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmv",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0
+  },
+  "validation": {
+    "profile": "rpgmv",
+    "ok": true,
+    "filesChecked": 1,
+    "entriesChecked": 1,
+    "validEntries": 1,
+    "invalidEntries": 0,
+    "encodingCounts": {
+      "utf8": 1,
+      "shiftJis": 0,
+      "unknown": 0
+    },
+    "encodingWarnings": 0,
+    "tokenErrors": 0,
+    "issues": []
+  },
+  "translationQuality": {
+    "mechanical": "pass",
+    "language": "pass",
+    "context": "not-run",
+    "semantics": "not-run",
+    "entriesChecked": 1,
+    "sourcePreserved": 1,
+    "issueCount": 0,
+    "omittedCount": 0,
+    "issues": []
+  },
+  "scores": {
+    "total": 75,
+    "extractionCoverage": 100,
+    "mappingIntegrity": 100,
+    "reinsertionValidity": 50,
+    "protectedScriptIntegrity": 50,
+    "containerIntegrity": 100,
+    "risk": "medium"
+  },
+  "change": {
+    "filesChanged": 0,
+    "bytesChanged": 0,
+    "textBytesChanged": 0,
+    "protectedFilesChanged": 0,
+    "protectedScriptDamage": 0
+  }
+}

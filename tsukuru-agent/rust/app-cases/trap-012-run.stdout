@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {},
+  "warnings": [],
+  "error": {
+    "code": "E_REQUEST_INVALID",
+    "message": "요청 JSON 파싱에 실패했습니다",
+    "details": {
+      [..]日本語 テキスト\r\nline two\r\n\" is not valid JSON"
+    }
+  }
+}

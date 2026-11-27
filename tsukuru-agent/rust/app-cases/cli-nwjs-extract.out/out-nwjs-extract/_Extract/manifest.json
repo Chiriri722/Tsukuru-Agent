@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "format": "gdevelop",
+  "createdAt": "[..]",
+  "entries": [
+    {
+      "id": "data.js#/layouts/0/objects/0/string",
+      "sourceFile": "data.js",
+      "dataPath": "/layouts/0/objects/0/string",
+      "extractFile": "gdevelop-text.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "55a6118e2b97e23f6bf29655d9688e104141c6c507d54bf5bb5ad558e867f875",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "gdevelop": {
+        "kind": "project-data",
+        "jsonPointer": "/layouts/0/objects/0/string",
+        "objectType": "TextObject::Text",
+        "field": "string",
+        "sourceHash": "55a6118e2b97e23f6bf29655d9688e104141c6c507d54bf5bb5ad558e867f875"
+      }
+    }
+  ],
+  "sourceSnapshots": {
+    "data.js": {
+      "hash": "5455b019ecddf6fc119fa722bfe205a47eb99f25157266ea418c11d35d4bf0c5",
+      "encoding": "utf8"
+    }
+  }
+}

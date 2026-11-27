@@ -1,0 +1,4 @@
+bin.name = "tsukuru-agent"
+args = ["run", "--request", "İstanbul"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "format": "tyrano",
+  "createdAt": "2026-11-27T02:13:55.925Z",
+  "entries": [
+    {
+      "id": "data/scenario/first.ks#L2:C1-8",
+      "sourceFile": "data/scenario/first.ks",
+      "dataPath": "line:1:columns:0-7",
+      "extractFile": "scenario/first.ks.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "ea3252281bc3bcec5672d33ec8c25dee8abd77235f85b8a049948f59ddf60b8d",
+      "encoding": "shift_jis",
+      "nullTerminated": false,
+      "tyrano": {
+        "line": 1,
+        "start": 0,
+        "end": 7,
+        "sourceHash": "c6a304536826fb57e1b1896fcd8c91693a746233ae6a286dc85a65c8ae1f416f"
+      }
+    }
+  ],
+  "sourceSnapshots": {
+    "data/scenario/first.ks": {
+      "hash": "8ff4cd9165ca609bdf72b9d516f018f022eca8a9a9add52797b684eaa06c3d31",
+      "encoding": "shift_jis"
+    }
+  }
+}

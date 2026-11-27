@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "gdevelop",
+  "artifacts": [
+    "[..]\\rust\\record-fixtures\\gdevelop-loose\\_Extract",
+    "[..]\\rust\\record-fixtures\\gdevelop-loose\\_Extract\\manifest.json"
+  ],
+  "stats": {
+    "files": 1,
+    "entries": 1,
+    "codeEntries": 0,
+    "ambiguousCodeStrings": 0,
+    "resources": {
+      "files": 2,
+      "inputBytes": 155,
+      "estimatedTempBytes": 310,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0.7,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "gdevelop",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.7
+  }
+}

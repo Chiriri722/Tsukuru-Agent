@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "format": "gdevelop",
+  "createdAt": "[..]",
+  "entries": [
+    {
+      "id": "data.js#/layouts/0/objects/0/string",
+      "sourceFile": "data.js",
+      "dataPath": "/layouts/0/objects/0/string",
+      "extractFile": "gdevelop-text.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "62e0df134d7e80abb976d863e3602a9a240fe509ac17654521ac4ac6bffda44d",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "gdevelop": {
+        "kind": "project-data",
+        "jsonPointer": "/layouts/0/objects/0/string",
+        "objectType": "TextObject::Text",
+        "field": "string",
+        "sourceHash": "62e0df134d7e80abb976d863e3602a9a240fe509ac17654521ac4ac6bffda44d"
+      }
+    },
+    {
+      "id": "code0.js#code:41:54:setString",
+      "sourceFile": "code0.js",
+      "dataPath": "code:41:54",
+      "extractFile": "gdevelop-text.txt",
+      "lineStart": 1,
+      "lineEnd": 2,
+      "hash": "d5076a6a980dc2d9424d7db10289744a4d03ac997c01be88d67e16b7e339ea9d",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "gdevelop": {
+        "kind": "code-literal",
+        "sourceHash": "d5076a6a980dc2d9424d7db10289744a4d03ac997c01be88d67e16b7e339ea9d",
+        "sourceStart": 41,
+        "sourceEnd": 54,
+        "quote": "\"",
+        "callee": "setString",
+        "candidateIndex": 0
+      }
+    }
+  ],
+  "sourceSnapshots": {
+    "data.js": {
+      "hash": "e184f3e2026debc542dd06a7eb4872809993bfc859b95655b979b7cd963def5f",
+      "encoding": "utf8"
+    },
+    "code0.js": {
+      "hash": "081fcb1b0c10154b3c23fc9caf4113969752d19bebf7a8746f8aa806c54b186b",
+      "encoding": "utf8"
+    }
+  }
+}

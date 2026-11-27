@@ -1,0 +1,1 @@
+{"schemaVersion":2,"operation":"patch","format":"auto","projectPath":"rust/record-fixtures/rpgmv-pack","profile":"standard","options":{},"patches":[{"id":"Actors.json#1.name","expectedHash":"0000000000000000000000000000000000000000000000000000000000000000","text":"앨리스"}]}

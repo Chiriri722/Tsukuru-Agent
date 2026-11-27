@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "format": "rpgmv",
+  "createdAt": "[..]",
+  "entries": [
+    {
+      "id": "Actors.json#comment_0",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "comment_0",
+      "extractFile": "Actors.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "73be087e93080f9e436892b7d182df66394bc79dbf5df119d9357df61b1ebbfb",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "conf": {
+          "isComment": true
+        },
+        "endLine": 1,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "Actors.json#1.name",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "1.name",
+      "extractFile": "Actors.txt",
+      "lineStart": 1,
+      "lineEnd": 2,
+      "hash": "3bc51062973c458d5a6f2d8d64a023246354ad7e064b1e4e009ec8a0699a3043",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 2,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "Actors.json#comment_2",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "comment_2",
+      "extractFile": "Actors.txt",
+      "lineStart": 2,
+      "lineEnd": 3,
+      "hash": "73be087e93080f9e436892b7d182df66394bc79dbf5df119d9357df61b1ebbfb",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "conf": {
+          "isComment": true
+        },
+        "endLine": 3,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "Actors.json#1.profile",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "1.profile",
+      "extractFile": "Actors.txt",
+      "lineStart": 3,
+      "lineEnd": 4,
+      "hash": "64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 4,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "Map001.json#displayName",
+      "sourceFile": "Backup/Map001.json",
+      "dataPath": "displayName",
+      "extractFile": "Map001.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "390f25134ba04a8eff7bfd0ff9d2eede5f8b139fb6af326732f2f57c2b210e83",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 1,
+        "originFile": "Map001.json"
+      }
+    },
+    {
+      "id": "Map001.json#events.1.pages.0.list.0.parameters.0",
+      "sourceFile": "Backup/Map001.json",
+      "dataPath": "events.1.pages.0.list.0.parameters.0",
+      "extractFile": "Map001.txt",
+      "lineStart": 1,
+      "lineEnd": 2,
+      "hash": "cc8fd9eb7f959b13f36a65625796d0b359ce5bce5551d159a3a920f41cb341ee",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "conf": {
+          "type": "event",
+          "code": 401,
+          "eid": 1,
+          "face": false
+        },
+        "endLine": 2,
+        "originFile": "Map001.json"
+      }
+    },
+    {
+      "id": "System.json#gameTitle",
+      "sourceFile": "Backup/System.json",
+      "dataPath": "gameTitle",
+      "extractFile": "System.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "8a2cc0673b1c428315fe84c0138d95c3ddda30baf81e7d9aa821f1ca47098193",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 1,
+        "originFile": "System.json"
+      }
+    }
+  ]
+}

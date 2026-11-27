@@ -1,0 +1,9 @@
+[progress] detection
+[progress-event] {"stage":"detection","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"detection","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] preflight
+[progress-event] {"stage":"preflight","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"preflight","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] patch
+[progress-event] {"stage":"patch","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"patch","completed":1,"total":1,"unit":"stage","operationId":"[..]"}

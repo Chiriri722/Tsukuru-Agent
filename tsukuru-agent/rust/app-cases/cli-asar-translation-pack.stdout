@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [
+    {
+      "code": "W_LEGACY_MESSAGE",
+      "message": "번역 작업팩에는 이미지·음원·Live2D 모델·플러그인 구현 JS가 포함되지 않습니다. 재적용 시 원본 게임을 지정하세요"
+    }
+  ],
+  "ok": true,
+  "format": "rpgmz",
+  "artifacts": [
+    "[..]\\out-asar-pack",
+    "[..]\\out-asar-pack\\Backup",
+    "[..]\\out-asar-pack\\Extract",
+    "[..]\\out-asar-pack\\.extracteddata",
+    "[..]\\out-asar-pack\\.tsukuru-rpg-pack.json"
+  ],
+  "stats": {
+    "files": 2,
+    "entries": 3,
+    "textBytes": 71,
+    "resources": {
+      "files": 1,
+      "inputBytes": 1209,
+      "estimatedTempBytes": 2272,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [
+    "번역 작업팩에는 이미지·음원·Live2D 모델·플러그인 구현 JS가 포함되지 않습니다. 재적용 시 원본 게임을 지정하세요"
+  ],
+  "error": null,
+  "container": {
+    "type": "electron-asar",
+    "path": "resources/app.asar",
+    "root": "project",
+    "confidence": 0.95,
+    "integrity": "present",
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmz",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.95
+  }
+}

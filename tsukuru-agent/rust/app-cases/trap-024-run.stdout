@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {},
+  "warnings": [],
+  "error": {
+    "code": "E_REQUEST_INVALID",
+    "message": "요청을 읽을 수 없습니다: a b",
+    "details": {
+      "cause": "Error: ENOENT: no such file or directory, open '[..]\\a b'"
+    }
+  }
+}

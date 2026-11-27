@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {},
+  "warnings": [],
+  "error": {
+    "code": "E_REQUEST_INVALID",
+    "message": "지원하지 않는 schemaVersion입니다: undefined",
+    "details": {
+      "expected": [
+        1,
+        2
+      ]
+    }
+  }
+}

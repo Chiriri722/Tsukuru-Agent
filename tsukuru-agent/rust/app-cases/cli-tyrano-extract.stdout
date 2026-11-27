@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "tyrano",
+  "artifacts": [
+    "[..]\\rust\\record-fixtures\\tyrano-sjis\\data\\_Extract",
+    "[..]\\rust\\record-fixtures\\tyrano-sjis\\data\\_Extract\\manifest.json"
+  ],
+  "stats": {
+    "files": 1,
+    "entries": 1,
+    "resources": {
+      "files": 2,
+      "inputBytes": 73,
+      "estimatedTempBytes": 146,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "data",
+    "confidence": 0.9,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "tyrano",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.9
+  }
+}

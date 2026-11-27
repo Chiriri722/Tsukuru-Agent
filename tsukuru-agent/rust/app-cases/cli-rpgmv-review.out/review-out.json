@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "rpg-review",
+  "workspaceHash": "185a36e4545442d734e7b30b46c28e3653d6e3ec865211066b91a438b12387e3",
+  "totalEntries": 1,
+  "omittedEntries": 0,
+  "entries": [
+    {
+      "id": "Actors.json#1.name",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "1.name",
+      "extractFile": "Actors.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "category": "database",
+      "source": "Alice",
+      "text": "Alice",
+      "sourceHash": "3bc51062973c458d5a6f2d8d64a023246354ad7e064b1e4e009ec8a0699a3043",
+      "currentHash": "3bc51062973c458d5a6f2d8d64a023246354ad7e064b1e4e009ec8a0699a3043",
+      "supported": true,
+      "state": "source-preserved",
+      "contextStatus": "not-applicable"
+    }
+  ],
+  "groups": []
+}

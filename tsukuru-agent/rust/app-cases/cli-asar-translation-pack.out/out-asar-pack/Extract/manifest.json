@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "format": "rpgmv",
+  "createdAt": "[..]",
+  "entries": [
+    {
+      "id": "Actors.json#comment_0",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "comment_0",
+      "extractFile": "Actors.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "73be087e93080f9e436892b7d182df66394bc79dbf5df119d9357df61b1ebbfb",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "conf": {
+          "isComment": true
+        },
+        "endLine": 1,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "Actors.json#1.name",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "1.name",
+      "extractFile": "Actors.txt",
+      "lineStart": 1,
+      "lineEnd": 2,
+      "hash": "72a9345fb29494a4e9667d7bd68f37e8fe1df384270553f17b4c4a06b1f2b5e0",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 2,
+        "originFile": "Actors.json"
+      }
+    },
+    {
+      "id": "System.json#gameTitle",
+      "sourceFile": "Backup/System.json",
+      "dataPath": "gameTitle",
+      "extractFile": "System.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "a2758f3ba48386bc2342d1bfa1e7fa564a377f8f7165e00a4b13ee92976d4d0a",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "qpath": "",
+        "endLine": 1,
+        "originFile": "System.json"
+      }
+    }
+  ]
+}

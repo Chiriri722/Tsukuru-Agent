@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "wolf",
+  "artifacts": [
+    "out-wolf-apply"
+  ],
+  "stats": {
+    "entries": 1,
+    "resources": {
+      "files": 4,
+      "inputBytes": 809,
+      "estimatedTempBytes": 2427,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0.9,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "wolf",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.9
+  }
+}

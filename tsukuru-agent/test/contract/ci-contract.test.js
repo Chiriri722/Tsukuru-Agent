@@ -104,7 +104,7 @@ test('README and testing inventory distinguish developer install from reproducib
 });
 
 test('repository drift checks are executable and agree with the documented test inventory', () => {
-  for (const script of ['check-generated-drift.js', 'check-test-inventory.js', 'check-layer-boundaries.js']) {
+  for (const script of ['check-generated-drift.js', 'check-test-inventory.js', 'check-layer-boundaries.js', 'check-rust-supply-chain.js']) {
     assert.equal(fs.existsSync(path.join(appRoot, 'scripts', script)), true, `${script} must exist`);
   }
 
@@ -113,7 +113,7 @@ test('repository drift checks are executable and agree with the documented test 
     encoding: 'utf8',
   });
   assert.equal(inventory.status, 0, inventory.stderr || inventory.stdout);
-  assert.match(inventory.stdout, /test inventory OK: 65 files, 450 tests/);
+  assert.match(inventory.stdout, /test inventory OK: 66 files, 453 tests/);
 
   const generated = spawnSync(process.execPath, ['scripts/check-generated-drift.js'], {
     cwd: appRoot,

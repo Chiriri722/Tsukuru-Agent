@@ -1,0 +1,4 @@
+bin.name = "tsukuru-agent"
+args = ["run", "--request", "👨‍👩‍👧 family"]
+status.code = 1
+fs.sandbox = true

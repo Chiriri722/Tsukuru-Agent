@@ -1,0 +1,50 @@
+# Port map: tsukuru-agent
+
+0 of 30 units have a Rust port.
+
+## Ports
+
+None yet: `rust-anything bridge` starts one.
+
+## Not ported yet
+
+In the order `analyze` suggests.
+
+| Unit | Status | Lines | Exports | Readiness |
+| --- | --- | ---: | ---: | ---: |
+| `src/js/wolf/parser/` | ready | 586 | 4 | 84 |
+| `src/utils.ts` | ready | 45 | 1 | 98 |
+| `src/js/libs/` | ready | 244 | 5 | 54 |
+| `src/js/wolf/extract/` | ready | 245 | 4 | 64 |
+| `src/js/tyrano/` | ready | 372 | 1 | 58 |
+| `src/core/validation/` | ready | 258 | 5 | 71 |
+| `main.ts` | ready | 396 | 1 | 69 |
+| `src/cli/operations/verify/` | ready | 569 | 8 | 64 |
+| `src/core/contracts/` | ready | 366 | 4 | 55 |
+| `src/lib/enlang/` | ready | 13 | 0 | 100 |
+| `main_update.ts` | ready | 59 | 0 | 100 |
+| `src/html/config/` | ready | 85 | 0 | 94 |
+| `src/html/simple/` | ready | 36 | 0 | 100 |
+| `src/js/wolf/` | caution | 143 | 1 | 87 |
+| `src/js/wolf/apply/` | caution | 184 | 1 | 86 |
+| `src/html/wolf/` | ready | 373 | 0 | 81 |
+| `src/electron/handlers/` | caution | 101 | 4 | 82 |
+| `src/lib/sweetalert2/` | ready | 1 | 0 | 51 |
+| `src/html/main/` | ready | 728 | 0 | 68 |
+| `src/core/validation/engines/` | caution | 787 | 3 | 44 |
+| `src/js/gdevelop/` | caution | 814 | 5 | 41 |
+| `src/core/container/adapters/` | caution | 705 | 1 | 39 |
+| `src/core/container/` | caution | 827 | 30 | 26 |
+| `scripts/` | blocked | 2530 | 0 | 0 |
+| `src/cli/operations/` | caution | 1591 | 8 | 27 |
+| `src/electron/` | caution | 1166 | 21 | 22 |
+| `src/cli/` | caution | 1189 | 25 | 9 |
+| `src/js/rpgmv/` | caution | 2481 | 33 | 0 |
+| `src/electron/legacy/` | caution | 1315 | 9 | 0 |
+| `src/core/` | caution | 3128 | 85 | 0 |
+
+1 of these unit has no port on purpose (1 blocked, 0 kept in the original), so 29 units are left to port:
+
+- `scripts/`: blocked, Uses dynamic code (eval, new Function or computed imports)
+
+Regenerate with `rust-anything map --write`. Commit this file: when the original changes upstream, the next map marks every port whose recording it outdated.

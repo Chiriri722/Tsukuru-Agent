@@ -15,5 +15,11 @@ dist/
 compatibility-corpus.private.json
 compatibility-corpus-results.json
 .fast/
+
+!rust/**/
+!rust/**
 rust/target/
 rust/*/target/
+rust/record-fixtures/
+rust/app-cases/replay-report.md
+rust/app-cases/drift-report.md

@@ -1,0 +1,8 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "tsukuru-agent",
+  "commands": [
+    "run"
+  ],
+  "units": []
+}

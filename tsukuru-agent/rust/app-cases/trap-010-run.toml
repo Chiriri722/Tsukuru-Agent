@@ -1,0 +1,4 @@
+bin.name = "tsukuru-agent"
+args = ["run", "--request", "rust/record-fixtures/req-verify.json"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [
+    {
+      "code": "W_LEGACY_MESSAGE",
+      "message": "ASAR 컨테이너는 식별되었지만 추출 산출물은 아직 없습니다"
+    },
+    {
+      "code": "W_LEGACY_MESSAGE",
+      "message": "Electron 실행 파일을 찾지 못해 fuse·코드 서명·내장 ASAR 무결성을 평가하지 못했습니다"
+    }
+  ],
+  "ok": false,
+  "format": "rpgmz",
+  "artifacts": [],
+  "stats": {
+    "entries": 4,
+    "score": 20,
+    "resources": {
+      "files": 2,
+      "inputBytes": 1213,
+      "estimatedTempBytes": 0,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [
+    "ASAR 컨테이너는 식별되었지만 추출 산출물은 아직 없습니다",
+    "Electron 실행 파일을 찾지 못해 fuse·코드 서명·내장 ASAR 무결성을 평가하지 못했습니다"
+  ],
+  "error": {
+    "code": "E_VERIFY_FAILED",
+    "message": "검증 실패: ASAR 추출 산출물이 없습니다",
+    "details": [
+      "ASAR 컨테이너는 식별되었지만 추출 산출물은 아직 없습니다",
+      "Electron 실행 파일을 찾지 못해 fuse·코드 서명·내장 ASAR 무결성을 평가하지 못했습니다"
+    ]
+  },
+  "container": {
+    "type": "electron-asar",
+    "path": "resources/app.asar",
+    "root": "project",
+    "confidence": 0.95,
+    "integrity": "present",
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmz",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.95
+  },
+  "runtime": {
+    "executable": null,
+    "executableCandidates": [],
+    "fuses": null,
+    "asarIntegrity": null,
+    "signature": null,
+    "launchProbe": null,
+    "blocked": false,
+    "blockReason": null,
+    "risk": "unassessed",
+    "warnings": [
+      "Electron 실행 파일을 찾지 못해 fuse·코드 서명·내장 ASAR 무결성을 평가하지 못했습니다"
+    ]
+  },
+  "scores": {
+    "total": 20,
+    "extractionCoverage": 0,
+    "mappingIntegrity": 0,
+    "reinsertionValidity": 0,
+    "protectedScriptIntegrity": 50,
+    "containerIntegrity": 100,
+    "risk": "critical"
+  },
+  "change": {
+    "filesChanged": 0,
+    "bytesChanged": 0,
+    "textBytesChanged": 0,
+    "protectedFilesChanged": 0,
+    "protectedScriptDamage": 0
+  }
+}

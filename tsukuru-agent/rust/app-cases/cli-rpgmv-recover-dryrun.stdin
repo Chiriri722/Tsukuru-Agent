@@ -1,0 +1,1 @@
+{"schemaVersion":2,"operation":"recover","format":"auto","projectPath":"rust/record-fixtures/rpgmv-recover","profile":"standard","options":{"dryRun":true,"conflictPolicy":"fail-if-present"},"patches":[]}

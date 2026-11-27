@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [
+    {
+      "code": "W_LEGACY_MESSAGE",
+      "message": "[WOLF_LENGTH_PREFIX_MISMATCH] Map001.mps: Wolf 길이 prefix가 manifest와 다릅니다: 7 != 6"
+    }
+  ],
+  "ok": false,
+  "format": "wolf",
+  "artifacts": [],
+  "stats": {
+    "entries": 1,
+    "score": 40,
+    "files": 1,
+    "invalidEntries": 1,
+    "tokenErrors": 0,
+    "encodingWarnings": 0,
+    "resources": {
+      "files": 4,
+      "inputBytes": 303,
+      "estimatedTempBytes": 0,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [
+    "[WOLF_LENGTH_PREFIX_MISMATCH] Map001.mps: Wolf 길이 prefix가 manifest와 다릅니다: 7 != 6"
+  ],
+  "error": {
+    "code": "E_VERIFY_FAILED",
+    "message": "검증 실패: 1건",
+    "details": [
+      "[WOLF_LENGTH_PREFIX_MISMATCH] Map001.mps: Wolf 길이 prefix가 manifest와 다릅니다: 7 != 6"
+    ]
+  },
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0.9,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "wolf",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.9
+  },
+  "validation": {
+    "profile": "wolf",
+    "ok": false,
+    "filesChecked": 1,
+    "entriesChecked": 1,
+    "validEntries": 0,
+    "invalidEntries": 1,
+    "encodingCounts": {
+      "utf8": 1,
+      "shiftJis": 0,
+      "unknown": 0
+    },
+    "encodingWarnings": 0,
+    "tokenErrors": 0,
+    "issues": [
+      {
+        "code": "WOLF_LENGTH_PREFIX_MISMATCH",
+        "severity": "critical",
+        "file": "Map001.mps",
+        "entryId": "Map001.mps#0",
+        "message": "Wolf 길이 prefix가 manifest와 다릅니다: 7 != 6"
+      }
+    ]
+  },
+  "scores": {
+    "total": 40,
+    "extractionCoverage": 100,
+    "mappingIntegrity": 0,
+    "reinsertionValidity": 0,
+    "protectedScriptIntegrity": 50,
+    "containerIntegrity": 100,
+    "risk": "critical"
+  },
+  "change": {
+    "filesChanged": 0,
+    "bytesChanged": 0,
+    "textBytesChanged": 0,
+    "protectedFilesChanged": 0,
+    "protectedScriptDamage": 0
+  }
+}

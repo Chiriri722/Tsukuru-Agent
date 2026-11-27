@@ -27,6 +27,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tsukuru-agent/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm audit --omit=dev
       - run: npm run verify
@@ -45,6 +46,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tsukuru-agent/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run verify
       - run: npm run test:electron

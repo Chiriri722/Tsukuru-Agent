@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "tyrano",
+  "artifacts": [
+    "out-tyrano-apply"
+  ],
+  "stats": {
+    "files": 1,
+    "entries": 1,
+    "resources": {
+      "files": 4,
+      "inputBytes": 926,
+      "estimatedTempBytes": 2778,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "data",
+    "confidence": 0.9,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "tyrano",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.9
+  },
+  "validation": {
+    "profile": "tyrano",
+    "ok": true,
+    "filesChecked": 2,
+    "entriesChecked": 1,
+    "validEntries": 1,
+    "invalidEntries": 0,
+    "encodingCounts": {
+      "utf8": 1,
+      "shiftJis": 1,
+      "unknown": 0
+    },
+    "encodingWarnings": 0,
+    "tokenErrors": 0,
+    "issues": []
+  }
+}

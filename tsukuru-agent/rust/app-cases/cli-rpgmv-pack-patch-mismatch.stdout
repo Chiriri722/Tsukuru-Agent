@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": false,
+  "format": "rpgmv",
+  "artifacts": [],
+  "stats": {
+    "resources": {
+      "files": 4,
+      "inputBytes": 465,
+      "estimatedTempBytes": 465,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": {
+    "code": "E_PATCH_HASH_MISMATCH",
+    "message": "원문 해시가 일치하지 않습니다",
+    "details": {
+      "id": "Actors.json#1.name",
+      "totalConflicts": 1,
+      "conflicts": [
+        {
+          "id": "Actors.json#1.name",
+          "file": "Actors.txt"
+        }
+      ],
+      "omittedCount": 0
+    }
+  },
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "",
+    "confidence": 0,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmv",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": {
+    "code": "E_FORMAT_MISMATCH",
+    "message": "요청 포맷(wolf)과 실제 포맷(rpgmv)이 다릅니다",
+    "details": {
+      "detected": {
+        "format": "rpgmv",
+        "dataDir": "rust/record-fixtures/rpgmv-pack",
+        "container": {
+          "type": "directory",
+          "rootPath": "[..]\\rust\\record-fixtures\\rpgmv-pack",
+          "archivePath": null,
+          "unpackedPath": null,
+          "packagePath": null,
+          "archive": null,
+          "engine": {
+            "type": "unknown",
+            "root": "",
+            "wrapper": null,
+            "features": [],
+            "confidence": 0
+          },
+          "entries": [
+            ".extracteddata",
+            "Backup/Actors.json",
+            "Extract/Actors.txt",
+            "Extract/manifest.json"
+          ]
+        }
+      }
+    }
+  }
+}

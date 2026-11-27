@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "containerType": "nwjs-package",
+  "archiveRelativePath": "package.nw",
+  "archiveSha256": "9cde9e6cf2e6af2f5c808c3ee81293f4072f0c620087201b60d75fe5d7ee8a80",
+  "engine": {
+    "type": "gdevelop",
+    "root": ""
+  },
+  "archiveFiles": [
+    "code0.js",
+    "data.js",
+    "gdjs/runtime.js",
+    "index.html",
+    "package.json"
+  ],
+  "unpackedFiles": [],
+  "requiredEntries": [
+    "package.json",
+    "index.html",
+    "data.js",
+    "gdjs/runtime.js"
+  ],
+  "invalidEntryCount": 0
+}

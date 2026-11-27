@@ -1,0 +1,11 @@
+[progress] detection
+[progress-event] {"stage":"detection","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"detection","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] preflight
+[progress-event] {"stage":"preflight","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"preflight","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] extract
+[progress-event] {"stage":"extract","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] 50%
+[progress] 100%
+[progress-event] {"stage":"extract","completed":1,"total":1,"unit":"stage","operationId":"[..]"}

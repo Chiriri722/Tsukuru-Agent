@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "kind": "rpg-translation-pack",
+  "engine": "rpgmz",
+  "extraction": {
+    "ext_plugin": false,
+    "ext_src": false,
+    "ext_javascript": false,
+    "ext_note": false,
+    "exJson": false,
+    "autoline": false
+  },
+  "source": {
+    "type": "electron-asar",
+    "engineRoot": "project",
+    "archivePath": "resources/app.asar",
+    "archiveSha256": "fba58ad2ac3af28ed236eadc1f9426cd946bf88823f253f59ba3186c2a75c252",
+    "inputs": [
+      {
+        "path": "project/data/Actors.json",
+        "sha256": "f7e4058ad6577af58e744e57ad0809c0a4876194e90c10b94cf05dd89b7f8d38"
+      },
+      {
+        "path": "project/data/System.json",
+        "sha256": "b4664e3abac410c1402ef8bb562e7a64cd4bc46ffd400c9cd2486df18d950dba"
+      }
+    ]
+  },
+  "immutable": [
+    {
+      "path": ".extracteddata",
+      "sha256": "500678ca884355a2a855e82c2e0e8b1ca5a4ec45f2581e9766c478095f2c0e43"
+    },
+    {
+      "path": "Backup/Actors.json",
+      "sha256": "f7e4058ad6577af58e744e57ad0809c0a4876194e90c10b94cf05dd89b7f8d38"
+    },
+    {
+      "path": "Backup/System.json",
+      "sha256": "b4664e3abac410c1402ef8bb562e7a64cd4bc46ffd400c9cd2486df18d950dba"
+    }
+  ]
+}

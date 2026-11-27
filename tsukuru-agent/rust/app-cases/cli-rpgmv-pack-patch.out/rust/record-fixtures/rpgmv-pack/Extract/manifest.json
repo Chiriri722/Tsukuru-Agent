@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "format": "rpgmv",
+  "entries": [
+    {
+      "id": "Actors.json#1.name",
+      "sourceFile": "Backup/Actors.json",
+      "dataPath": "1.name",
+      "extractFile": "Actors.txt",
+      "lineStart": 0,
+      "lineEnd": 1,
+      "hash": "e4f22aae979b9d4264e208e3ba5606d24fbe6fcb12020a1dce50b91f1c0e891e",
+      "encoding": "utf8",
+      "nullTerminated": false,
+      "mv": {
+        "originFile": "Actors.json",
+        "endLine": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[progress] detection
+[progress-event] {"stage":"detection","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"detection","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] preflight
+[progress-event] {"stage":"preflight","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"preflight","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] verify
+[progress-event] {"stage":"verify","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[Tsukuru Agent] container=directory engine=wolf wrapper=none
+[Tsukuru Agent] score=40/100 risk=critical
+[Tsukuru Agent] extraction=100% reinsert=0% protected-script-damage=unassessed
+[Tsukuru Agent] validation=wolf files=1 entries=1 invalid=1 token-errors=0 encoding-warnings=0
+[progress-event] {"stage":"verify","completed":1,"total":1,"unit":"stage","operationId":"[..]"}

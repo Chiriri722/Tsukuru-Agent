@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "warningDetails": [],
+  "ok": true,
+  "format": "rpgmv",
+  "artifacts": [
+    "[..]\\rust\\record-fixtures\\rpgmv-loose\\www\\data\\Extract",
+    "[..]\\rust\\record-fixtures\\rpgmv-loose\\www\\data\\Backup",
+    "[..]\\rust\\record-fixtures\\rpgmv-loose\\www\\data\\.extracteddata",
+    "[..]\\rust\\record-fixtures\\rpgmv-loose\\www\\data\\Extract\\manifest.json"
+  ],
+  "stats": {
+    "files": 3,
+    "entries": 7,
+    "textBytes": 207,
+    [..],
+    "resources": {
+      "files": 4,
+      "inputBytes": 237,
+      "estimatedTempBytes": 474,
+      [..],
+      "freeSpaceChecked": true
+    },
+    "performance": {
+      "operationId": "[..]",
+      [..],
+      "stageTimings": {
+        [..],
+        [..],
+        [..]
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "container": {
+    "type": "directory",
+    "path": null,
+    "root": "www",
+    "confidence": 0.65,
+    "invalidEntryCount": 0
+  },
+  "engine": {
+    "type": "rpgmv",
+    "wrapper": null,
+    "features": [],
+    "confidence": 0.65
+  }
+}

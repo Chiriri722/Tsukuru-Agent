@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "format": null,
+  "artifacts": [],
+  "stats": {},
+  "warnings": [],
+  "error": {
+    "code": "E_REQUEST_INVALID",
+    "message": "지원하지 않는 명령입니다: badcmd. 사용법: tsukuru-agent run --request <request.json|->"
+  }
+}

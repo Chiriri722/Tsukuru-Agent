@@ -1,0 +1,13 @@
+[progress] detection
+[progress-event] {"stage":"detection","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"detection","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] preflight
+[progress-event] {"stage":"preflight","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[progress-event] {"stage":"preflight","completed":1,"total":1,"unit":"stage","operationId":"[..]"}
+[progress] verify
+[progress-event] {"stage":"verify","completed":0,"total":1,"unit":"stage","operationId":"[..]"}
+[Tsukuru Agent] container=directory engine=tyrano wrapper=none
+[Tsukuru Agent] score=50/100 risk=high
+[Tsukuru Agent] extraction=0% reinsert=0% protected-script-integrity=100%
+[Tsukuru Agent] validation=tyrano files=2 entries=2 invalid=0 token-errors=0 encoding-warnings=0
+[progress-event] {"stage":"verify","completed":1,"total":1,"unit":"stage","operationId":"[..]"}

@@ -1,0 +1,1 @@
+{"schemaVersion":2,"operation":"patch","format":"auto","projectPath":"rust/record-fixtures/wolf-extracted/Game","profile":"standard","options":{},"patches":[{"id":"Map001.mps#0","expectedHash":"125aeadf27b0459b8760c13a3d80912dfa8a81a68261906f60d87f4a0268646c","text":"안녕"}]}
