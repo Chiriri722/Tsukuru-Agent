@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const appRoot = path.resolve(__dirname, '..');
-const defaultManifest = path.join(appRoot, 'rust', 'app', 'Cargo.toml');
+const defaultManifest = path.join(appRoot, 'rust', 'Cargo.toml');
 
 const GPL3_COMPATIBLE_LICENSES = new Set([
   'MIT',

@@ -11,5 +11,4 @@ path = "src/main.rs"
 
 [dependencies]
 clap = "4"
-
-[workspace]
+core-policy-rs = { path = "../core-policy-rs" }

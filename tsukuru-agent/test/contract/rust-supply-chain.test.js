@@ -11,10 +11,10 @@ const {
   isLicenseExpressionCompatible,
 } = require('../../scripts/check-rust-supply-chain.js');
 
-test('rust/app Cargo.lock resolves exclusively GPL-3.0-compatible external crates', () => {
-  const manifestPath = path.join(appRoot, 'rust', 'app', 'Cargo.toml');
+test('rust workspace Cargo.lock resolves exclusively GPL-3.0-compatible external crates', () => {
+  const manifestPath = path.join(appRoot, 'rust', 'Cargo.toml');
   const report = checkRustSupplyChain(manifestPath);
-  assert.ok(report.externalPackages > 0, 'rust/app must resolve external crates');
+  assert.ok(report.externalPackages > 0, 'rust workspace must resolve external crates');
 });
 
 test('Rust license policy accepts GPL-3.0-compatible SPDX expressions and rejects incompatible ones', () => {
