@@ -47,8 +47,9 @@ function collectInventoryIssues(readme, inventory) {
 
 function checkTestInventory() {
   const inventory = collectInventory();
-  const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
-  const issues = collectInventoryIssues(readme, inventory);
+  const docPath = path.join(repoRoot, 'docs', 'testing-inventory.md');
+  const document = fs.readFileSync(docPath, 'utf8');
+  const issues = collectInventoryIssues(document, inventory);
   if (issues.length > 0) throw new Error(issues.join('\n'));
   return inventory;
 }

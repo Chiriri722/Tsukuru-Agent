@@ -131,7 +131,7 @@ test('supply-chain drift, notices, and release evidence are executable policy ga
   assert.doesNotMatch(cliConfig, /extraResources|exfiles/);
   const processSources = [
     fs.readFileSync(path.join(appRoot, 'src', 'core', 'processRegistry.ts'), 'utf8'),
-    fs.readFileSync(path.join(appRoot, 'src', 'js', 'rpgmv', 'translator.ts'), 'utf8'),
+    fs.readFileSync(path.join(appRoot, 'src', 'electron', 'legacy', 'translator.ts'), 'utf8'),
     fs.readFileSync(path.join(appRoot, 'src', 'js', 'wolf', 'extract', 'decrypter.ts'), 'utf8'),
   ].join('\n');
   assert.doesNotMatch(processSources, /import\s*\{[^}]*\bexec\b[^}]*\}\s*from\s*['"]child_process/);

@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
-import { decodeEncoding } from '../../../utils'
-import { sleep } from '../../rpgmv/globalutils';
+import { decodeEncoding } from '../../../core/encoding'
+import { sleep } from '../../../core/timing';
 import WolfExtDataParser from './wolfExtData'
 import { ctx } from '../../../core/context';
 

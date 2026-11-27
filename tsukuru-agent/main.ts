@@ -11,15 +11,15 @@ let mainid = 0
 const defaultHeight = 550
 // 350 + 170
 import * as dataBaseO from './src/js/rpgmv/datas.js';
-import * as applyjs from "./src/js/rpgmv/apply.js";
-import * as eztrans from "./src/js/rpgmv/translator.js";
-import * as prjc from './src/js/rpgmv/projectConvert';
+import * as applyjs from "./src/electron/legacy/rpgApply.js";
+import * as eztrans from "./src/electron/legacy/translator.js";
+import * as prjc from './src/electron/legacy/projectConvert';
 import Themes from './src/js/rpgmv/styles'
 import sendUpdateInfo from './main_update'
-import { wolfInit } from './src/js/wolf/main.js';
-import { initFontIPC } from './src/js/rpgmv/fonts';
-import { uninitPapago } from './src/js/libs/papagotrans';
-import { initExtentions } from './src/js/libs/extentions';
+import { wolfInit } from './src/electron/legacy/wolfMain.js';
+import { initFontIPC } from './src/electron/legacy/rpgFonts';
+import { uninitPapago } from './src/electron/legacy/papagotrans';
+import { initExtentions } from './src/electron/legacy/extentions';
 import { OperationError, ErrorCodes } from './src/core/types';
 import { createSecureWindow } from './src/electron/windowFactory';
 import {

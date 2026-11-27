@@ -22,7 +22,7 @@ globalThis.mwindow = {
 };
 globalThis.settings = require('../../.build/app/src/js/rpgmv/datas.js').settings;
 
-const { apply } = require('../../.build/app/src/js/rpgmv/apply.js');
+const { apply } = require('../../.build/app/src/electron/legacy/rpgApply.js');
 
 async function main() {
     const SRC = path.join(__dirname, '..', '..', '..', 'fixtures', 'rpgmv-basic');

@@ -39,8 +39,8 @@ test('RPG and Wolf GUI adapters register and use the cancellation boundary', () 
   const appRoot = path.resolve(__dirname, '..', '..');
   const operationHandlers = fs.readFileSync(path.join(appRoot, 'src/electron/handlers/operationHandlers.ts'), 'utf8');
   const main = fs.readFileSync(path.join(appRoot, 'main.ts'), 'utf8');
-  const rpgApply = fs.readFileSync(path.join(appRoot, 'src/js/rpgmv/apply.ts'), 'utf8');
-  const wolf = fs.readFileSync(path.join(appRoot, 'src/js/wolf/main.ts'), 'utf8');
+  const rpgApply = fs.readFileSync(path.join(appRoot, 'src/electron/legacy/rpgApply.ts'), 'utf8');
+  const wolf = fs.readFileSync(path.join(appRoot, 'src/electron/legacy/wolfMain.ts'), 'utf8');
   assert.match(operationHandlers, /onValidated\('cancelOperation'/);
   assert.match(main, /cancelOperation:/);
   assert.match(main, /guiOperationCancellation\.begin\(\(\) => cancelGuiOperation\(\)\)/);

@@ -14,3 +14,6 @@ dist/
 /src/utils.js
 compatibility-corpus.private.json
 compatibility-corpus-results.json
+.fast/
+rust/target/
+rust/*/target/

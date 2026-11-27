@@ -6,8 +6,8 @@
  * - 예기치 못한 오류는 stack과 절대 경로를 제거한 사용자 메시지
  */
 import { publicErrorMessage } from '../../core/publicError';
-import { guiOperationCancellation } from '../../electron/operationCancellation';
-import { cancelGuiOperation, runGuiOperation } from '../../electron/guiWorkerService';
+import { guiOperationCancellation } from '../operationCancellation';
+import { cancelGuiOperation, runGuiOperation } from '../guiWorkerService';
 
 function legacyApplyErrorMessage(error: unknown): string {
     const message = publicErrorMessage(error);

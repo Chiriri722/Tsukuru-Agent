@@ -11,3 +11,9 @@ tmp/
 # logs & one-off analysis artifacts
 *.log
 globals-inventory.txt
+
+# local audit trails & rust-anything / fast-anything build caches
+.audit/
+.fast/
+tsukuru-agent/rust/target/
+tsukuru-agent/rust/*/target/

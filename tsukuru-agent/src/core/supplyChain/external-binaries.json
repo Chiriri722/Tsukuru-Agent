@@ -11,7 +11,7 @@
       "origin": "https://github.com/nanikit/eztrans-server",
       "license": "MIT",
       "licensePath": "exfiles/eztrans/LICENSE",
-      "callSites": ["src/js/rpgmv/translator.ts"],
+      "callSites": ["src/electron/legacy/translator.ts"],
       "purpose": "Optional GUI EzTrans localhost bridge",
       "cliIncluded": false
     },
@@ -25,7 +25,7 @@
       "origin": "https://github.com/nanikit/eztrans-server",
       "license": "MIT",
       "licensePath": "exfiles/eztrans/LICENSE",
-      "callSites": ["src/js/rpgmv/translator.ts"],
+      "callSites": ["src/electron/legacy/translator.ts"],
       "purpose": "Optional GUI EzTrans fast localhost bridge",
       "cliIncluded": false
     },
@@ -39,7 +39,7 @@
       "origin": "https://github.com/gramedcart/tsukuru_extractor/releases/tag/v2.3.0",
       "license": "MIT",
       "licensePath": "exfiles/transEngine/LICENSE",
-      "callSites": ["src/js/rpgmv/translator.ts"],
+      "callSites": ["src/electron/legacy/translator.ts"],
       "purpose": "Optional GUI localhost bridge for Papago-compatible translation",
       "cliIncluded": false
     },
@@ -53,7 +53,7 @@
       "origin": "https://github.com/Sinflower/WolfDec/releases/tag/v0.3",
       "downloadUrl": "https://github.com/Sinflower/WolfDec/releases/download/v0.3/WolfDec.exe",
       "license": "NOASSERTION (upstream repository has no license file)",
-      "callSites": ["src/js/libs/extentions.ts", "src/js/wolf/extract/decrypter.ts"],
+      "callSites": ["src/electron/legacy/extentions.ts", "src/js/wolf/extract/decrypter.ts"],
       "purpose": "User-approved optional Wolf archive decryption",
       "cliIncluded": false
     }

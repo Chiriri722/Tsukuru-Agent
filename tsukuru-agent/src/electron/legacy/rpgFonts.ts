@@ -1,6 +1,6 @@
 import { dialog } from 'electron';
-import { onValidated } from '../../electron/ipcRegistration';
-import { changeRpgFontSize, installRpgFont } from './fontService';
+import { onValidated } from '../ipcRegistration';
+import { changeRpgFontSize, installRpgFont } from '../../js/rpgmv/fontService';
 
 function sendAlert(txt:string){
     globalThis.mwindow.webContents.send('alert', txt);

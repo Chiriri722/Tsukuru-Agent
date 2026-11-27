@@ -3,7 +3,7 @@ import fs from 'fs'
 import { extractEvent } from './ext_events.js'
 import { wolfExtractCommon, wolfExtractMap } from '../parser/Map.js';
 import { getAllFileInDir } from '../../../utils.js';
-import { sleep } from '../../rpgmv/globalutils.js';
+import { sleep } from '../../../core/timing';
 import { wolfDecrypt } from './decrypter.js';
 import { ctx } from '../../../core/context';
 import { wolfExtractMapPattern } from '../parser/patternBased.js';

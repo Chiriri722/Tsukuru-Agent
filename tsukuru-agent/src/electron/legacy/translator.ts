@@ -3,17 +3,17 @@ import fs from 'fs';
 import PU from 'tcp-port-used';
 import { spawnTracked } from '../../core/processRegistry';
 import { publicErrorMessage } from '../../core/publicError';
-import dataBaseO from './datas.js';
-import { checkIsMapFile, sleep } from './globalutils.js';
+import dataBaseO from '../../js/rpgmv/datas.js';
+import { checkIsMapFile, sleep } from '../../js/rpgmv/globalutils.js';
 import { requestData } from '../../core/httpClient';
-import { translateable, note2able, translateableOne, hanguls } from './datas.js';
-import * as edTool from './edtool';
+import { translateable, note2able, translateableOne, hanguls } from '../../js/rpgmv/datas.js';
+import * as edTool from '../../js/rpgmv/edtool';
 import zlib from 'zlib'
 import { translate as gTranslate } from '@vitalets/google-translate-api';
-import { kakaoTrans } from '../libs/kakaotrans.js';
-import { postProcessTranslate, preProcessTranslate } from '../libs/preprocess.js';
+import { kakaoTrans } from '../../js/libs/kakaotrans.js';
+import { postProcessTranslate, preProcessTranslate } from '../../js/libs/preprocess.js';
 import { app, shell } from 'electron';
-import { validateExternalUrl } from '../../electron/ipcPolicy';
+import { validateExternalUrl } from '../ipcPolicy';
 import { resolveVerifiedBundledBinary } from '../../core/externalBinaryPolicy';
 
 let junChori = false

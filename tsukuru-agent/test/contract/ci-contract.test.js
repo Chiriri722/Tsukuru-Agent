@@ -76,14 +76,17 @@ test('CI runs portable verification and Windows packaging from the lockfile', ()
   }
 });
 
-test('README distinguishes developer install from reproducible CI and release install', () => {
+test('README and testing inventory distinguish developer install from reproducible CI and release install', () => {
   const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
+  const testingDoc = fs.readFileSync(path.join(repoRoot, 'docs', 'testing-inventory.md'), 'utf8');
 
   assert.match(readme, /Node\.js 22\.x 또는 24\.x, npm 10\.x 또는 11\.x/);
-  assert.match(readme, /개발 환경에서는 `npm install`/);
-  assert.match(readme, /CI와 릴리스 검증에서는 반드시 `npm ci`/);
   assert.match(readme, /`npm run verify`/);
-  assert.match(readme, /`npm run verify:package`/);
+  assert.match(testingDoc, /Node\.js 22\.x 또는 24\.x, npm 10\.x 또는 11\.x/);
+  assert.match(testingDoc, /개발 환경에서는 `npm install`/);
+  assert.match(testingDoc, /CI와 릴리스 검증에서는 반드시 `npm ci`/);
+  assert.match(testingDoc, /`npm run verify`/);
+  assert.match(testingDoc, /`npm run verify:package`/);
 
   const baseline = readJson(path.join('..', 'docs', 'coverage-baseline.json'));
   assert.deepEqual(baseline.thresholds, {
@@ -97,11 +100,11 @@ test('README distinguishes developer install from reproducible CI and release in
   assert.match(runner, /--test-coverage-lines=70/);
   assert.match(runner, /--test-coverage-branches=50/);
   assert.match(runner, /--test-coverage-functions=85/);
-  assert.match(readme, /core coverage[^\n]*line 70%[^\n]*branch 50%[^\n]*function 85%/i);
+  assert.match(testingDoc, /core coverage[^\n]*line 70%[^\n]*branch 50%[^\n]*function 85%/i);
 });
 
 test('repository drift checks are executable and agree with the documented test inventory', () => {
-  for (const script of ['check-generated-drift.js', 'check-test-inventory.js']) {
+  for (const script of ['check-generated-drift.js', 'check-test-inventory.js', 'check-layer-boundaries.js']) {
     assert.equal(fs.existsSync(path.join(appRoot, 'scripts', script)), true, `${script} must exist`);
   }
 
@@ -110,7 +113,7 @@ test('repository drift checks are executable and agree with the documented test 
     encoding: 'utf8',
   });
   assert.equal(inventory.status, 0, inventory.stderr || inventory.stdout);
-  assert.match(inventory.stdout, /test inventory OK: 64 files, 448 tests/);
+  assert.match(inventory.stdout, /test inventory OK: 65 files, 450 tests/);
 
   const generated = spawnSync(process.execPath, ['scripts/check-generated-drift.js'], {
     cwd: appRoot,
@@ -124,6 +127,7 @@ test('publishes task-oriented architecture, compatibility, security, contributio
   const required = [
     'docs/architecture.md',
     'docs/compatibility.md',
+    'docs/testing-inventory.md',
     'docs/reference/error-warning-codes.md',
     'docs/maintenance-policy.md',
     'docs/release-checklist.md',
@@ -133,9 +137,10 @@ test('publishes task-oriented architecture, compatibility, security, contributio
   for (const relative of required) assert.ok(fs.existsSync(path.join(repoRoot, relative)), relative);
 
   const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
-  assert.match(readme, /\*\*5개 작업\*\*[^\n]*`recover`/);
-  assert.match(readme, /^## CLI 빠른 시작$/m);
-  assert.match(readme, /^## GUI 사용$/m);
+  assert.match(readme, /`recover`/);
+  assert.match(readme, /^## 설치 및 빌드$/m);
+  assert.match(readme, /^## 사용법$/m);
+  assert.match(readme, /`npm start`/);
 
   const architecture = fs.readFileSync(path.join(repoRoot, 'docs', 'architecture.md'), 'utf8');
   for (const term of ['OperationRuntime', 'WorkspaceTransaction', 'provenance', 'renderer', 'preload']) {

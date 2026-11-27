@@ -9,7 +9,7 @@
 import path from 'path';
 import { ExtractManifest, createManifest, sha256Text } from './manifest';
 import { WolfExtDataEntry } from './context';
-import { decodeEncoding } from '../utils';
+import { decodeEncoding } from './encoding';
 
 /** RPG MV/MZ: 추출이 끝난 직후의 ctx().rpg.gb로부터 manifest를 생성한다. */
 export function buildRpgManifest(gb: { [fileName: string]: any }): ExtractManifest {

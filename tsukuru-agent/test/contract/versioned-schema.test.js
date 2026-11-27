@@ -290,16 +290,16 @@ test('checked-in contract examples and README snippets stay schema-valid', () =>
     assert.deepEqual(validateContract(kind, version, value), { ok: true, errors: [] }, file);
   }
 
-  const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
-  const snippets = [...readme.matchAll(
+  const testingDoc = fs.readFileSync(path.join(repoRoot, 'docs', 'testing-inventory.md'), 'utf8');
+  const snippets = [...testingDoc.matchAll(
     /<!-- contract-example:([a-z-]+):(\d+) -->\s*```json\s*([\s\S]*?)\s*```/g,
   )];
-  assert.ok(snippets.length >= 4, 'README must publish at least four validated contract examples');
+  assert.ok(snippets.length >= 4, 'docs/testing-inventory.md must publish at least four validated contract examples');
   for (const [, kind, version, source] of snippets) {
     assert.deepEqual(
       validateContract(kind, Number(version), JSON.parse(source)),
       { ok: true, errors: [] },
-      `README ${kind}:v${version}`,
+      `docs/testing-inventory.md ${kind}:v${version}`,
     );
   }
 

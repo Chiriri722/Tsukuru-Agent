@@ -24,7 +24,7 @@ test('every BrowserWindow is created through the secure window factory', () => {
 
   const candidates = [
     'main.ts',
-    'src/js/libs/papagotrans.ts',
+    'src/electron/legacy/papagotrans.ts',
   ];
   for (const relativePath of candidates) {
     assert.doesNotMatch(read(relativePath), /new\s+BrowserWindow\s*\(/, relativePath);

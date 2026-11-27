@@ -18,7 +18,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
   if (request === 'electron') return electronMock;
   return originalLoad.call(this, request, parent, isMain);
 };
-const { ConvertProject } = require('../../.build/app/src/js/rpgmv/projectConvert.js');
+const { ConvertProject } = require('../../.build/app/src/electron/legacy/projectConvert.js');
 const projectTools = require('../../.build/app/src/js/libs/projectTools.js').default;
 Module._load = originalLoad;
 

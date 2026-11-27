@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { translatorTestHooks } = require('../../.build/app/src/js/rpgmv/translator.js');
+const { translatorTestHooks } = require('../../.build/app/src/electron/legacy/translator.js');
 
 function installGlobals() {
   global.settings = {

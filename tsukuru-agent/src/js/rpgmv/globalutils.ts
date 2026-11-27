@@ -1,4 +1,5 @@
 import path from 'path'
+export { sleep } from '../../core/timing';
 
 export const checkIsMapFile = function (fileName:string) {
     try {
@@ -16,8 +17,4 @@ export const checkIsMapFile = function (fileName:string) {
     } catch (error) {
         return false
     }
-}
-
-export const sleep = (ms:number) => {
-    return new Promise(resolve => setTimeout(resolve, ms));
 }

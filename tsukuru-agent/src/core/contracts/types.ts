@@ -32,6 +32,6 @@ export type {
 
 export type { ContainerProvenance } from '../container/provenance';
 export type { RpgTranslationPack } from '../rpgTranslationPack';
-export type { RpgReviewReport, ReviewEntry, ReviewGroup } from '../../js/rpgmv/review';
+export type { RpgReviewReport, ReviewEntry, ReviewGroup } from './reviewTypes';
 export type { TranslationQualityReport, TranslationIssue, QualityStatus } from '../translationLint';
 export type { LaunchProbeResult, ElectronRuntimeInspection } from '../runtimeDiagnostics';

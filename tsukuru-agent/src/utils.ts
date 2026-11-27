@@ -1,19 +1,9 @@
-import path from 'path'
-import fs from 'fs'
-import iconv from 'iconv-lite'
-import { ctx } from './core/context';
+import path from 'path';
+import fs from 'fs';
 import { ErrorCodes, OperationError } from './core/types';
 
-export function decodeEncoding(buffer:Uint8Array){
-    if(ctx().wolf.metadata.ver === 2){
-        return iconv.decode(Buffer.from(buffer), "Shift_JIS")
-    }
-    else{
-        return Buffer.from(buffer).toString('utf-8')
-    }
-}
-
-export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export { decodeEncoding } from './core/encoding';
+export { sleep } from './core/timing';
 
 export function getAllFileInDir(Directory:string, ext:null|string = null) {
     const Files:string[] = [];

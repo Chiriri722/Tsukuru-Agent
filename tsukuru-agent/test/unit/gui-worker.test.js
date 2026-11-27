@@ -86,8 +86,8 @@ test('GUI worker termination waits for staging and child-process cleanup', async
 test('production GUI adapters route long transforms through the worker boundary', () => {
   const appRoot = path.resolve(__dirname, '..', '..');
   const main = fs.readFileSync(path.join(appRoot, 'main.ts'), 'utf8');
-  const rpgApply = fs.readFileSync(path.join(appRoot, 'src', 'js', 'rpgmv', 'apply.ts'), 'utf8');
-  const wolfMain = fs.readFileSync(path.join(appRoot, 'src', 'js', 'wolf', 'main.ts'), 'utf8');
+  const rpgApply = fs.readFileSync(path.join(appRoot, 'src', 'electron', 'legacy', 'rpgApply.ts'), 'utf8');
+  const wolfMain = fs.readFileSync(path.join(appRoot, 'src', 'electron', 'legacy', 'wolfMain.ts'), 'utf8');
   const worker = fs.readFileSync(path.join(appRoot, 'src', 'electron', 'guiOperationWorker.ts'), 'utf8');
   for (const source of [main, rpgApply, wolfMain]) assert.match(source, /runGuiOperation\s*\(/);
   for (const operation of [

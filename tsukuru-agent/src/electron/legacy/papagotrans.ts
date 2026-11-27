@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron"
-import { sleep } from "../rpgmv/globalutils"
-import { createSecureWindow } from "../../electron/windowFactory"
+import { sleep } from "../../core/timing"
+import { createSecureWindow } from "../windowFactory"
 
 let papagoWindow:Electron.BrowserWindow = null
 let loadFinish = false

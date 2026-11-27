@@ -23,6 +23,7 @@
     "check:complexity": "node scripts/check-complexity.js",
     "check:generated": "node scripts/check-generated-drift.js",
     "check:inventory": "node scripts/check-test-inventory.js",
+    "check:layer-boundaries": "node scripts/check-layer-boundaries.js",
     "check:supply-chain": "node scripts/check-supply-chain.js",
     "generate:notices": "node scripts/generate-notices.js",
     "release:evidence": "node scripts/generate-release-evidence.js --output-dir",

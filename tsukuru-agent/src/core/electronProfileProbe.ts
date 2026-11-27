@@ -112,41 +112,51 @@ export async function runWindowsProbeJob(
     });
 }
 
-// Serialized into a new entry in the disposable ASAR; no host imports/closures.
-function electronProfileBootstrap(config: { paths: Record<string, string>; profile: string; main: string; marker: string; token: string }): void {
-    const { app } = require('electron');
-    const fs = require('fs');
-    const path = require('path');
-    try {
-        const within = (target: string) => {
-            const relative = path.relative(config.profile, path.resolve(target));
-            return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
-        };
-        const setPath = app.setPath.bind(app);
-        for (const [name, target] of Object.entries(config.paths)) {
-            setPath(name, target);
-            if (path.resolve(app.getPath(name as Parameters<typeof app.getPath>[0])).toLowerCase() !== path.resolve(target).toLowerCase()) {
-                throw new Error('Electron profile path readback failed: ' + name);
-            }
-        }
-        app.setPath = (name: string, target: string) => {
-            if (Object.prototype.hasOwnProperty.call(config.paths, name) && !within(target)) {
-                throw new Error('Launch probe refused an external profile path: ' + name);
-            }
-            return setPath(name, target);
-        };
-        const setLogs = app.setAppLogsPath.bind(app);
-        app.setAppLogsPath = (target = config.paths.logs) => {
-            if (!within(target)) throw new Error('Launch probe refused external logs');
-            return setLogs(target);
-        };
-        fs.writeFileSync(config.marker, JSON.stringify({ token: config.token }), { flag: 'wx' });
-        // Preserve CommonJS entry semantics (require.main/module.id), as Electron does.
-        require('module')._load(path.join(__dirname, config.main), null, true);
-    } catch (error) {
-        console.error('Isolated launch bootstrap failed:', error);
-        app.exit(78);
-    }
+const ELECTRON_PROFILE_BOOTSTRAP_FN = [
+    'function electronProfileBootstrap(config) {',
+    '    const { app } = require("electron");',
+    '    const fs = require("fs");',
+    '    const path = require("path");',
+    '    try {',
+    '        const within = (target) => {',
+    '            const relative = path.relative(config.profile, path.resolve(target));',
+    '            return relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative);',
+    '        };',
+    '        const setPath = app.setPath.bind(app);',
+    '        for (const [name, target] of Object.entries(config.paths)) {',
+    '            setPath(name, target);',
+    '            if (path.resolve(app.getPath(name)).toLowerCase() !== path.resolve(target).toLowerCase()) {',
+    '                throw new Error("Electron profile path readback failed: " + name);',
+    '            }',
+    '        }',
+    '        app.setPath = (name, target) => {',
+    '            if (Object.prototype.hasOwnProperty.call(config.paths, name) && !within(target)) {',
+    '                throw new Error("Launch probe refused an external profile path: " + name);',
+    '            }',
+    '            return setPath(name, target);',
+    '        };',
+    '        const setLogs = app.setAppLogsPath.bind(app);',
+    '        app.setAppLogsPath = (target = config.paths.logs) => {',
+    '            if (!within(target)) throw new Error("Launch probe refused external logs");',
+    '            return setLogs(target);',
+    '        };',
+    '        fs.writeFileSync(config.marker, JSON.stringify({ token: config.token }), { flag: "wx" });',
+    '        require("module")._load(path.join(__dirname, config.main), null, true);',
+    '    } catch (error) {',
+    '        console.error("Isolated launch bootstrap failed:", error);',
+    '        app.exit(78);',
+    '    }',
+    '}',
+].join('\n');
+
+function buildElectronProfileBootstrapSource(config: {
+    paths: Record<string, string>;
+    profile: string;
+    main: string;
+    marker: string;
+    token: string;
+}): string {
+    return `(${ELECTRON_PROFILE_BOOTSTRAP_FN})(${JSON.stringify(config)});\n`;
 }
 
 function createProfile(root: string): { paths: Record<string, string>; env: NodeJS.ProcessEnv; profile: string } {
@@ -219,7 +229,7 @@ async function prepareBootstrap(archive: string, root: string, paths: Record<str
     const token = crypto.randomUUID();
     const marker = path.join(profile, 'bootstrap.json');
     const bootstrapName = `tsukuru-probe-${token}.cjs`;
-    const bootstrap = `(${electronProfileBootstrap.toString()})(${JSON.stringify({ paths, profile, main, marker, token })});\n`;
+    const bootstrap = buildElectronProfileBootstrapSource({ paths, profile, main, marker, token });
     fs.writeFileSync(path.join(staging, bootstrapName), bootstrap, { flag: 'wx' });
     fs.writeFileSync(path.join(staging, 'package.json'), JSON.stringify({ ...metadata, main: bootstrapName }));
     const packed = path.join(root, 'instrumented', 'app.asar');

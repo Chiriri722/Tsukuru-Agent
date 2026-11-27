@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { sleep } from '../../rpgmv/globalutils'
+import { sleep } from '../../../core/timing'
 import WolfExtDataParser from '../extract/wolfExtData'
 import { ctx, WolfExtDataEntry } from '../../../core/context';
 import { atomicWriteFilesSync } from '../../../core/atomic';

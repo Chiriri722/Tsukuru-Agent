@@ -6,11 +6,10 @@
  * - 기존 wolf_apply는 try/catch가 없어 예외 시 무응답이었음 → 오류 alert 추가
  */
 import { worked } from "../../../main";
-import { OperationError } from "../../core/types";
-import { onValidated } from "../../electron/ipcRegistration";
+import { onValidated } from "../ipcRegistration";
 import { publicErrorMessage } from "../../core/publicError";
-import { guiOperationCancellation } from "../../electron/operationCancellation";
-import { cancelGuiOperation, runGuiOperation } from "../../electron/guiWorkerService";
+import { guiOperationCancellation } from "../operationCancellation";
+import { cancelGuiOperation, runGuiOperation } from "../guiWorkerService";
 
 function alertError(err: unknown) {
     const message = publicErrorMessage(err);

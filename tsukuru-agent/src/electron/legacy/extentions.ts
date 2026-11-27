@@ -2,10 +2,11 @@ import crypto from 'crypto';
 import { app } from "electron";
 import { existsSync, mkdirSync, readFileSync } from "fs";
 import path from "path";
-import { sleep } from "../rpgmv/globalutils";
-import { onValidated } from "../../electron/ipcRegistration";
+import { sleep } from "../../core/timing";
+import { onValidated } from "../ipcRegistration";
 import { atomicWriteFileSync } from '../../core/atomic';
 import { requestBuffer } from '../../core/httpClient';
+import { registerWolfDecrypterResolver } from '../../js/wolf/extract/decrypter';
 
 export const WOLFDEC_RELEASE_URL = 'https://github.com/Sinflower/WolfDec/releases/download/v0.3/WolfDec.exe';
 export const WOLFDEC_SHA256 = '847e1812c1150a0cd168400ea3625487707aceb6e625a7324e4dc1a80da0619c';
@@ -38,6 +39,9 @@ let gExt = false
 let acceptedExt = false
 export const ExtentionPath = path.join(app.getPath('userData'), 'Ext')
 export function initExtentions(){
+    registerWolfDecrypterResolver(async () => (
+        (await checkExtention('wolfdec')) ? path.join(ExtentionPath, 'wolfdec.exe') : null
+    ));
     if(!existsSync(app.getPath('userData'))){
         mkdirSync(app.getPath('userData'))
     }
