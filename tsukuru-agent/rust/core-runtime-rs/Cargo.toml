@@ -1,0 +1,32 @@
+[package]
+name = "core-runtime-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Tsukuru Agent pure-Rust atomic staging, WorkspaceTransaction, runtime diagnostics, Electron fuse/PE inspection, and RPG translationPack"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
+
+[dependencies]
+core-policy-rs = { path = "../core-policy-rs" }
+memchr = "2"
+napi = { version = "2", default-features = false, features = ["napi8", "serde-json"], optional = true }
+napi-derive = { version = "2", optional = true }
+pelite = "0.10"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+napi-build = { version = "2", optional = true }

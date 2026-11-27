@@ -12,3 +12,4 @@ path = "src/main.rs"
 [dependencies]
 clap = "4"
 core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }

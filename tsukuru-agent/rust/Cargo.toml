@@ -3,4 +3,5 @@ resolver = "2"
 members = [
     "app",
     "core-policy-rs",
+    "core-runtime-rs",
 ]
