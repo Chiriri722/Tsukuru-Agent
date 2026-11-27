@@ -13,3 +13,4 @@ path = "src/main.rs"
 clap = "4"
 core-policy-rs = { path = "../core-policy-rs" }
 core-runtime-rs = { path = "../core-runtime-rs" }
+container-rs = { path = "../container-rs" }

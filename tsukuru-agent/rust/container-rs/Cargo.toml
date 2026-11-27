@@ -1,0 +1,30 @@
+[package]
+name = "container-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Tsukuru Agent pure-Rust ASAR, NW.js ZIP/directory/PE-appended-ZIP, directory adapters, and provenance"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
+
+[dependencies]
+core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+napi = { version = "2", default-features = false, features = ["napi8", "serde-json"], optional = true }
+napi-derive = { version = "2", optional = true }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+napi-build = { version = "2", optional = true }
