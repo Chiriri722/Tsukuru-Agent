@@ -248,6 +248,22 @@ test('core-policy-rs matches Node translationLint, publicErrorMessage, manifest,
       runJsOutcome(() => assertDiagnosticReportTarget(path.join(project, 'inside.json'), project)).ok,
     );
 
+    // Regression: diagnostic report target must reject Windows junction pointing into forbiddenRoot
+    if (process.platform === 'win32') {
+      const diagJunc = path.join(tmp, 'diag-junc-into-project');
+      fs.symlinkSync(project, diagJunc, 'junction');
+      const juncReport = path.join(diagJunc, 'leaked.json');
+      const rsJuncDiag = JSON.parse(rust.writeDiagnosticReportJson(
+        juncReport,
+        JSON.stringify(sampleVal),
+        JSON.stringify({ protectedRoots: roots, forbiddenRoot: project }),
+      ));
+      assert.equal(rsJuncDiag.ok, false);
+      assert.equal(rsJuncDiag.error.code, 'E_REQUEST_INVALID');
+      assert.equal(fs.existsSync(path.join(project, 'leaked.json')), false);
+      fs.rmSync(diagJunc, { recursive: true, force: true });
+    }
+
     const jsDict = loadRpgTranslationDictionary(extract, trans);
     const rsDict = JSON.parse(rust.loadRpgTranslationDictionaryJson(extract, trans));
     assert.equal(rsDict.ok, true);

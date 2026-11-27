@@ -179,11 +179,13 @@ pub struct OperationRuntime {
     started_at: Instant,
     stage_timings: Mutex<BTreeMap<String, u64>>,
     disposed: AtomicBool,
+    timer_cancel: Arc<(Mutex<bool>, std::sync::Condvar)>,
 }
 
 impl OperationRuntime {
     pub fn new(timeout_ms: Option<i64>) -> Result<Self, OperationError> {
         let token = CancellationToken::new();
+        let timer_cancel = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
         if let Some(ms) = timeout_ms {
             if ms < 1 {
                 return Err(OperationError::new(
@@ -193,10 +195,17 @@ impl OperationRuntime {
                 ));
             }
             let tok = token.clone();
+            let cancel_pair = Arc::clone(&timer_cancel);
             let delay = Duration::from_millis(ms as u64);
             std::thread::spawn(move || {
-                std::thread::sleep(delay);
-                tok.timeout(ms as u64);
+                let (lock, cvar) = &*cancel_pair;
+                let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                let (guard, _) = cvar
+                    .wait_timeout_while(guard, delay, |cancelled| !*cancelled)
+                    .unwrap_or_else(|e| e.into_inner());
+                if !*guard {
+                    tok.timeout(ms as u64);
+                }
             });
         }
         Ok(Self {
@@ -206,6 +215,7 @@ impl OperationRuntime {
             started_at: Instant::now(),
             stage_timings: Mutex::new(BTreeMap::new()),
             disposed: AtomicBool::new(false),
+            timer_cancel,
         })
     }
 
@@ -255,6 +265,11 @@ impl OperationRuntime {
 
     pub fn dispose(&self) {
         if !self.disposed.swap(true, Ordering::SeqCst) {
+            let (lock, cvar) = &*self.timer_cancel;
+            if let Ok(mut cancelled) = lock.lock() {
+                *cancelled = true;
+                cvar.notify_all();
+            }
             self.temp_dirs.dispose_all();
         }
     }

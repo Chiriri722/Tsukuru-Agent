@@ -89,25 +89,23 @@ fn is_zip_symbolic_link(unix_mode: Option<u32>, raw_external_attr: Option<u32>) 
 }
 
 /// Read raw 32-bit `external_file_attributes` from the ZIP Central Directory for each entry.
-/// This matches AdmZip's `(entry.attr >>> 16) & 0xf000 === 0xa000` even when `version_made_by`
-/// declares DOS/NTFS rather than Unix (where `zip::ZipFile::unix_mode()` returns `None`).
-fn read_zip_external_attrs(path: &Path, prefix_bytes: Option<u64>) -> Vec<u32> {
-    let Ok(mut reader) = FileSliceReader::open(path, prefix_bytes.unwrap_or(0)) else {
-        return Vec::new();
-    };
+/// Fail-closed: reads EOCD's `central_directory_offset` (handling any bytes/gap between the
+/// Central Directory and EOCD as well as PE-appended ZIPs) and returns `Err` if Central
+/// Directory entries cannot be verified, rather than silently returning an empty list.
+fn read_zip_external_attrs(path: &Path, prefix_bytes: Option<u64>) -> Result<Vec<u32>, String> {
+    let mut reader = FileSliceReader::open(path, prefix_bytes.unwrap_or(0))?;
     let len = reader.len;
     if len < 22 {
-        return Vec::new();
+        return Err("package.nw ZIP EOCD가 너무 작습니다".to_string());
     }
     let tail_len = len.min(22 + 0xffff) as usize;
     let tail_start = len - tail_len as u64;
-    if reader.seek(SeekFrom::Start(tail_start)).is_err() {
-        return Vec::new();
-    }
+    reader
+        .seek(SeekFrom::Start(tail_start))
+        .map_err(|e| e.to_string())?;
     let mut tail = vec![0u8; tail_len];
-    if reader.read_exact(&mut tail).is_err() {
-        return Vec::new();
-    }
+    reader.read_exact(&mut tail).map_err(|e| e.to_string())?;
+
     let mut eocd_rel = None;
     for off in (0..=tail.len() - 22).rev() {
         if u32::from_le_bytes([tail[off], tail[off + 1], tail[off + 2], tail[off + 3]])
@@ -122,36 +120,79 @@ fn read_zip_external_attrs(path: &Path, prefix_bytes: Option<u64>) -> Vec<u32> {
         }
     }
     let Some(eocd) = eocd_rel else {
-        return Vec::new();
+        return Err("package.nw ZIP EOCD 서명을 찾을 수 없습니다".to_string());
     };
-    let entry_count = u16::from_le_bytes([tail[eocd + 10], tail[eocd + 11]]) as usize;
-    let cd_size = u32::from_le_bytes([
+    let entry_count = u16::from_le_bytes([tail[eocd + 10], tail[eocd + 11]]);
+    let cd_size_raw = u32::from_le_bytes([
         tail[eocd + 12],
         tail[eocd + 13],
         tail[eocd + 14],
         tail[eocd + 15],
-    ]) as u64;
+    ]);
+    let stored_cd_offset_raw = u32::from_le_bytes([
+        tail[eocd + 16],
+        tail[eocd + 17],
+        tail[eocd + 18],
+        tail[eocd + 19],
+    ]);
+    if entry_count == 0xffff || cd_size_raw == 0xffff_ffff || stored_cd_offset_raw == 0xffff_ffff {
+        return Err("package.nw ZIP64 메타데이터는 지원하지 않습니다".to_string());
+    }
+    if entry_count == 0 {
+        return Ok(Vec::new());
+    }
+    let cd_size = u64::from(cd_size_raw);
+    let stored_cd_offset = u64::from(stored_cd_offset_raw);
     let eocd_pos = tail_start + eocd as u64;
     if cd_size > 64 * 1024 * 1024 || cd_size > eocd_pos {
-        return Vec::new();
+        return Err("package.nw Central Directory 크기가 허용 한도를 초과했습니다".to_string());
     }
-    let cd_offset = eocd_pos - cd_size;
-    if reader.seek(SeekFrom::Start(cd_offset)).is_err() {
-        return Vec::new();
+
+    let mut candidate_offsets = Vec::with_capacity(3);
+    if let Some(p) = prefix_bytes {
+        if let Some(rel) = stored_cd_offset.checked_sub(p) {
+            if rel.checked_add(cd_size).is_some_and(|end| end <= eocd_pos) {
+                candidate_offsets.push(rel);
+            }
+        }
     }
-    let mut cd = vec![0u8; cd_size as usize];
-    if reader.read_exact(&mut cd).is_err() {
-        return Vec::new();
+    if stored_cd_offset
+        .checked_add(cd_size)
+        .is_some_and(|end| end <= eocd_pos)
+    {
+        candidate_offsets.push(stored_cd_offset);
     }
-    let mut attrs = Vec::with_capacity(entry_count);
+    candidate_offsets.push(eocd_pos - cd_size);
+
+    let mut chosen_cd: Option<Vec<u8>> = None;
+    for cd_offset in candidate_offsets {
+        if reader.seek(SeekFrom::Start(cd_offset)).is_err() {
+            continue;
+        }
+        let mut cd = vec![0u8; cd_size as usize];
+        if reader.read_exact(&mut cd).is_err() {
+            continue;
+        }
+        if cd.len() >= 4
+            && u32::from_le_bytes([cd[0], cd[1], cd[2], cd[3]]) == 0x0201_4b50
+        {
+            chosen_cd = Some(cd);
+            break;
+        }
+    }
+    let Some(cd) = chosen_cd else {
+        return Err("package.nw Central Directory 서명을 확인할 수 없습니다".to_string());
+    };
+
+    let mut attrs = Vec::with_capacity(usize::from(entry_count));
     let mut cursor = 0usize;
     for _ in 0..entry_count {
         if cursor + 46 > cd.len() {
-            break;
+            return Err("package.nw Central Directory 항목이 손상되었습니다".to_string());
         }
         let sig = u32::from_le_bytes([cd[cursor], cd[cursor + 1], cd[cursor + 2], cd[cursor + 3]]);
         if sig != 0x0201_4b50 {
-            break;
+            return Err("package.nw Central Directory 항목 서명이 유효하지 않습니다".to_string());
         }
         let name_len = u16::from_le_bytes([cd[cursor + 28], cd[cursor + 29]]) as usize;
         let extra_len = u16::from_le_bytes([cd[cursor + 30], cd[cursor + 31]]) as usize;
@@ -163,17 +204,17 @@ fn read_zip_external_attrs(path: &Path, prefix_bytes: Option<u64>) -> Vec<u32> {
             cd[cursor + 41],
         ]);
         attrs.push(ext_attr);
-        let Some(next) = cursor
+        cursor = cursor
             .checked_add(46)
             .and_then(|v| v.checked_add(name_len))
             .and_then(|v| v.checked_add(extra_len))
             .and_then(|v| v.checked_add(comment_len))
-        else {
-            break;
-        };
-        cursor = next;
+            .ok_or_else(|| "package.nw Central Directory 오프셋 오버플로".to_string())?;
     }
-    attrs
+    if cursor != cd.len() {
+        return Err("package.nw Central Directory 끝 위치가 일치하지 않습니다".to_string());
+    }
+    Ok(attrs)
 }
 
 fn open_nw_zip(path: &Path, prefix_bytes: Option<u64>) -> Result<ZipArchive<FileSliceReader>, String> {
@@ -196,8 +237,11 @@ pub fn inspect_nw_archive(
 
     let appended_zip = inspect_nw_appended_zip(package_path);
     let prefix_bytes = appended_zip.as_ref().map(|a| a.prefix_bytes);
-    let raw_attrs = read_zip_external_attrs(package_path, prefix_bytes);
+    let raw_attrs = read_zip_external_attrs(package_path, prefix_bytes)?;
     let mut zip = open_nw_zip(package_path, prefix_bytes)?;
+    if raw_attrs.len() != zip.len() {
+        return Err("package.nw Central Directory 항목 수가 일치하지 않습니다".to_string());
+    }
 
     let mut entries = Vec::new();
     let mut file_entries = Vec::new();
@@ -635,8 +679,11 @@ pub fn extract_nw(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String
 
     let effective = effective_container_limits(&ContainerLimits::default());
     let prefix_bytes = archive.appended_zip.as_ref().map(|a| a.prefix_bytes);
-    let raw_attrs = read_zip_external_attrs(Path::new(pkg_str), prefix_bytes);
+    let raw_attrs = read_zip_external_attrs(Path::new(pkg_str), prefix_bytes)?;
     let mut zip = open_nw_zip(Path::new(pkg_str), prefix_bytes)?;
+    if raw_attrs.len() != zip.len() {
+        return Err("package.nw Central Directory 항목 수가 일치하지 않습니다".to_string());
+    }
     let mut total_written = 0u64;
     let mut buf = vec![0u8; 64 * 1024];
 

@@ -38,15 +38,23 @@ fn wrap_str<T: serde::Serialize>(res: Result<T, String>) -> String {
 
 #[napi]
 pub fn atomic_write_files_json(writes_json: String) -> String {
-    let items: Vec<Value> = serde_json::from_str(&writes_json).unwrap_or_default();
-    let writes: Vec<AtomicFileWrite> = items
-        .into_iter()
-        .filter_map(|v| {
-            let file = PathBuf::from(v.get("file")?.as_str()?);
-            let data = v.get("data")?.as_str()?.as_bytes().to_vec();
-            Some(AtomicFileWrite { file, data })
-        })
-        .collect();
+    let items: Vec<Value> = match serde_json::from_str(&writes_json) {
+        Ok(v) => v,
+        Err(e) => return wrap_str::<bool>(Err(format!("invalid atomic writes JSON: {e}"))),
+    };
+    let mut writes = Vec::with_capacity(items.len());
+    for (idx, v) in items.into_iter().enumerate() {
+        let Some(file_str) = v.get("file").and_then(Value::as_str) else {
+            return wrap_str::<bool>(Err(format!("atomic write item {idx} missing string 'file'")));
+        };
+        let Some(data_str) = v.get("data").and_then(Value::as_str) else {
+            return wrap_str::<bool>(Err(format!("atomic write item {idx} missing string 'data'")));
+        };
+        writes.push(AtomicFileWrite {
+            file: PathBuf::from(file_str),
+            data: data_str.as_bytes().to_vec(),
+        });
+    }
     wrap_str(atomic_write_files(&writes).map(|()| true))
 }
 
@@ -61,7 +69,10 @@ pub fn replace_artifact_group_json(
     target_root: String,
     names_json: String,
 ) -> String {
-    let names: Vec<String> = serde_json::from_str(&names_json).unwrap_or_default();
+    let names: Vec<String> = match serde_json::from_str(&names_json) {
+        Ok(v) => v,
+        Err(e) => return wrap_str::<bool>(Err(format!("invalid artifact names JSON: {e}"))),
+    };
     wrap_str(
         replace_artifact_group(Path::new(&staging_root), Path::new(&target_root), &names)
             .map(|()| true),
@@ -216,8 +227,26 @@ pub fn rpg_pack_input_paths_json(
     entries_json: String,
     flags_json: String,
 ) -> String {
-    let entries: Vec<String> = serde_json::from_str(&entries_json).unwrap_or_default();
-    let flags: RpgPackFlags = serde_json::from_str(&flags_json).unwrap_or_default();
+    let entries: Vec<String> = match serde_json::from_str(&entries_json) {
+        Ok(v) => v,
+        Err(e) => {
+            return wrap_op::<Vec<String>>(Err(OperationError::new(
+                "E_REQUEST_INVALID",
+                format!("invalid entries JSON: {e}"),
+                None,
+            )));
+        }
+    };
+    let flags: RpgPackFlags = match serde_json::from_str(&flags_json) {
+        Ok(v) => v,
+        Err(e) => {
+            return wrap_op::<Vec<String>>(Err(OperationError::new(
+                "E_REQUEST_INVALID",
+                format!("invalid flags JSON: {e}"),
+                None,
+            )));
+        }
+    };
     wrap_op(rpg_pack_input_paths(
         &container_type,
         &engine_type,

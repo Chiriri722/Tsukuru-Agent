@@ -79,7 +79,7 @@ fn read_asar_header(archive_path: &Path, archive_bytes: u64) -> Result<ParsedAsa
     let inner_pickle_len = u64::from(u32_le(&prefix, 8));
     let json_len = u64::from(u32_le(&prefix, 12));
 
-    if size_pickle_len < 4
+    if size_pickle_len != 4
         || header_size < 8
         || header_size > MAX_ASAR_HEADER_BYTES
         || header_size.checked_add(8).is_none_or(|end| end > archive_bytes)
@@ -182,16 +182,21 @@ fn walk_header_tree(
         return Ok(());
     };
     for (name, child) in files {
+        let has_sep = name.contains('/') || name.contains('\\');
         let raw_entry = if prefix.is_empty() {
-            name.clone()
+            format!("/{name}")
         } else {
             format!("{prefix}/{name}")
         };
-        let entry_kind = classify_header_node(child);
+        let entry_kind = if has_sep {
+            AsarHeaderEntry::Invalid
+        } else {
+            classify_header_node(child)
+        };
         if !raw_entry.trim().is_empty() {
             out.push((raw_entry.clone(), entry_kind.clone()));
         }
-        if matches!(entry_kind, AsarHeaderEntry::Directory) {
+        if !has_sep && matches!(entry_kind, AsarHeaderEntry::Directory) {
             walk_header_tree(child, &raw_entry, depth + 1, out)?;
         }
     }

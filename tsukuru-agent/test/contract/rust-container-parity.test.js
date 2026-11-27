@@ -290,6 +290,31 @@ test('container-rs matches Node malformed ASAR safe-subset extract and rejects o
     assert.equal(rustLink.archive.unsafeLinkCount, 1);
     assert.ok(rustLink.engine.features.includes('asar-symbolic-links'));
     parseErr(rust.extractContainerJson(JSON.stringify(rustLink), path.join(root, 'link-staging')));
+
+    // Crafted ASAR with non-standard size_pickle_len (8 != 4) must be rejected
+    const badSizePickle = buildRawAsar({ files: { 'package.json': { size: payload.length, offset: '0' } } }, payload);
+    badSizePickle.writeUInt32LE(8, 0);
+    const badPickleAsar = path.join(inputDir, 'bad-pickle.asar');
+    fs.writeFileSync(badPickleAsar, badSizePickle);
+    parseErr(rust.inspectContainerJson(badPickleAsar, null));
+
+    // ASAR header keys containing literal '/' or '\' must be flagged invalid, never stripped into valid entries
+    const sepKeyAsar = path.join(inputDir, 'sep-key.asar');
+    fs.writeFileSync(
+      sepKeyAsar,
+      buildRawAsar(
+        {
+          files: {
+            '/package.json': { size: payload.length, offset: '0' },
+            'a\\b.txt': { size: payload.length, offset: '0' },
+          },
+        },
+        payload,
+      ),
+    );
+    const rustSep = parseOk(rust.inspectContainerJson(sepKeyAsar, null));
+    assert.deepEqual(rustSep.archive.entries, []);
+    assert.equal(rustSep.archive.invalidEntryCount, 2);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -349,6 +374,19 @@ test('container-rs matches Node nwjs ZIP inspect, deterministic repack, zip-slip
     assert.equal(rustHostile.archive.invalidEntryCount, 2);
     assert.equal(rustHostile.archive.unsafeLinkCount, 1);
     parseErr(rust.extractContainerJson(JSON.stringify(rustHostile), path.join(root, 'hostile-staging')));
+
+    // Regression: gap bytes between Central Directory and EOCD must not bypass DOS-attributed Unix symlink detection
+    const rawHostile = fs.readFileSync(hostilePath);
+    const eocdOff = rawHostile.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    assert.ok(eocdOff > 0);
+    const gapZipPath = path.join(inputDir, 'gap-hostile.nw');
+    fs.writeFileSync(
+      gapZipPath,
+      Buffer.concat([rawHostile.subarray(0, eocdOff), Buffer.from('PADDING'), rawHostile.subarray(eocdOff)]),
+    );
+    const rustGap = parseOk(rust.inspectContainerJson(gapZipPath, null));
+    assert.equal(rustGap.archive.unsafeLinkCount, 1);
+    parseErr(rust.extractContainerJson(JSON.stringify(rustGap), path.join(root, 'gap-staging')));
 
     // Limits enforcement
     const limitErr = parseErr(rust.inspectContainerJson(pkgPath, JSON.stringify({ maxFiles: 1 })));
@@ -492,6 +530,21 @@ test('container-rs matches Node directory container and .tsukuru-container.json 
       );
       const rsErr = parseErr(rust.readContainerProvenanceJson(tamperDir));
       assert.equal(rsErr.code, 'E_CONTAINER_PROVENANCE_INVALID');
+    }
+
+    // Regression: case-variant duplicate archiveFiles and junction provenance root must be rejected
+    const caseDupDir = path.join(root, 'tamper-case-dup');
+    fs.mkdirSync(caseDupDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(caseDupDir, provenance.CONTAINER_PROVENANCE_FILE),
+      JSON.stringify({ ...nodeProv, archiveFiles: ['package.json', 'PACKAGE.JSON'] }),
+    );
+    assert.equal(parseErr(rust.readContainerProvenanceJson(caseDupDir)).code, 'E_CONTAINER_PROVENANCE_INVALID');
+
+    if (process.platform === 'win32') {
+      const juncRoot = path.join(root, 'prov-junction');
+      fs.symlinkSync(staging, juncRoot, 'junction');
+      assert.equal(parseErr(rust.readContainerProvenanceJson(juncRoot)).code, 'E_CONTAINER_PROVENANCE_INVALID');
     }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

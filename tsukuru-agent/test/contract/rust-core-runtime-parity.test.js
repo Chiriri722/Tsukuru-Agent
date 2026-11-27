@@ -195,6 +195,12 @@ test('core-runtime-rs matches Node atomic staging, WorkspaceTransaction, profile
     const rsTamper = JSON.parse(rust.readRpgTranslationPackJson(packDir));
     assert.equal(rsTamper.ok, false);
     assert.equal(rsTamper.error.code, 'E_SOURCE_CHANGED');
+
+    // Regression: malformed JSON inputs to NAPI bridge must return ok=false, never silently no-op
+    assert.equal(JSON.parse(rust.atomicWriteFilesJson('{invalid')).ok, false);
+    assert.equal(JSON.parse(rust.atomicWriteFilesJson(JSON.stringify([{ file: path.join(tmp, 'x.txt'), data: 123 }]))).ok, false);
+    assert.equal(JSON.parse(rust.replaceArtifactGroupJson(tmp, tmp, '{invalid')).ok, false);
+    assert.equal(JSON.parse(rust.rpgPackInputPathsJson('directory', 'rpgmv', 'www', '{invalid', '{}')).ok, false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -538,7 +538,7 @@ pub fn inspect_windows_signature(executable_path: &Path) -> WindowsSignatureInsp
         .join("\n");
 
         let resolved = resolve_lexical(executable_path);
-        let output = match Command::new(&ps)
+        let mut child = match Command::new(&ps)
             .args([
                 "-NoLogo",
                 "-NoProfile",
@@ -547,11 +547,45 @@ pub fn inspect_windows_signature(executable_path: &Path) -> WindowsSignatureInsp
                 &script,
             ])
             .env("TSUKURU_AGENT_SIGNATURE_TARGET", &resolved)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
             .creation_flags(CREATE_NO_WINDOW)
-            .output()
+            .spawn()
         {
-            Ok(out) => out,
+            Ok(c) => c,
             Err(err) => return unavailable(err.to_string()),
+        };
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(10_000);
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break st,
+                Ok(None) => {
+                    if std::time::Instant::now() >= deadline {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        return unavailable(
+                            "Authenticode signature inspection timed out after 10000ms".to_string(),
+                        );
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                Err(err) => return unavailable(err.to_string()),
+            }
+        };
+
+        let mut stdout_buf = Vec::new();
+        let mut stderr_buf = Vec::new();
+        if let Some(mut out) = child.stdout.take() {
+            let _ = out.read_to_end(&mut stdout_buf);
+        }
+        if let Some(mut err) = child.stderr.take() {
+            let _ = err.read_to_end(&mut stderr_buf);
+        }
+        let output = std::process::Output {
+            status,
+            stdout: stdout_buf,
+            stderr: stderr_buf,
         };
 
         if !output.status.success() {

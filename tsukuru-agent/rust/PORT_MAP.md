@@ -35,7 +35,7 @@ In the order `analyze` suggests.
 | `src/js/gdevelop/` | caution | 814 | 5 | 41 |
 | `src/core/container/adapters/` | caution | 705 | 1 | 39 |
 | `src/core/container/` | caution | 827 | 30 | 26 |
-| `scripts/` | blocked | 2562 | 0 | 0 |
+| `scripts/` | blocked | 2606 | 0 | 0 |
 | `src/cli/operations/` | caution | 1591 | 8 | 27 |
 | `src/electron/` | caution | 1166 | 21 | 22 |
 | `src/cli/` | caution | 1189 | 25 | 9 |

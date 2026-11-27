@@ -127,6 +127,21 @@ pub fn assert_diagnostic_report_target(
     forbidden_root: Option<&Path>,
 ) -> Result<PathBuf, OperationError> {
     let target = resolve_lexical(report_path);
+    if let Some(linked) =
+        crate::path_safety::find_linked_path_component(&target).map_err(|err| {
+            OperationError::new(
+                error_codes::REQUEST_INVALID,
+                format!("진단 보고서 경로를 확인할 수 없습니다: {err}"),
+                None,
+            )
+        })?
+    {
+        return Err(OperationError::new(
+            error_codes::REQUEST_INVALID,
+            "진단 보고서 경로에 심볼릭 링크/정션을 사용할 수 없습니다",
+            Some(json!({ "path": linked.to_string_lossy() })),
+        ));
+    }
     if let Some(root) = forbidden_root {
         if is_within_path(root, &target) {
             return Err(OperationError::new(

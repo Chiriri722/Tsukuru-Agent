@@ -1,6 +1,9 @@
+use crate::archive_policy::archive_entry_collision_key;
 use crate::types::ContainerInfo;
 use core_policy_rs::contracts::schema_registry::{validate_contract, ContractKind};
-use core_policy_rs::path_safety::{is_symlink_or_reparse, resolve_lexical};
+use core_policy_rs::path_safety::{
+    find_linked_path_component, is_symlink_or_reparse, resolve_lexical,
+};
 use core_policy_rs::types::OperationError;
 use core_runtime_rs::atomic::atomic_write_file;
 use serde::{Deserialize, Serialize};
@@ -261,8 +264,32 @@ pub fn write_container_provenance(
 
 pub fn read_container_provenance(root: &Path) -> Result<Option<ContainerProvenance>, OperationError> {
     let target = resolve_lexical(root).join(CONTAINER_PROVENANCE_FILE);
-    if !target.exists() {
-        return Ok(None);
+    if let Some(linked) = find_linked_path_component(&target).map_err(|e| {
+        invalid(
+            "컨테이너 provenance 경로를 검사할 수 없습니다",
+            Some(json!({ "path": target.to_string_lossy(), "cause": e.to_string() })),
+        )
+    })? {
+        return Err(invalid(
+            "컨테이너 provenance 경로에 심볼릭 링크/정션을 사용할 수 없습니다",
+            Some(json!({ "path": linked.to_string_lossy() })),
+        ));
+    }
+    let meta = match fs::symlink_metadata(&target) {
+        Ok(m) => m,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => {
+            return Err(invalid(
+                "컨테이너 provenance 메타데이터를 읽을 수 없습니다",
+                Some(json!({ "path": target.to_string_lossy(), "cause": err.to_string() })),
+            ));
+        }
+    };
+    if is_symlink_or_reparse(&meta) || !meta.is_file() {
+        return Err(invalid(
+            "컨테이너 provenance는 일반 파일이어야 합니다",
+            Some(json!({ "path": target.to_string_lossy() })),
+        ));
     }
     let text = fs::read_to_string(&target).map_err(|e| {
         invalid(
@@ -337,12 +364,14 @@ pub fn read_container_provenance(root: &Path) -> Result<Option<ContainerProvenan
 
     let mut archive_files = Vec::with_capacity(raw_archive_files.len());
     let mut archive_set = HashSet::with_capacity(raw_archive_files.len());
+    let mut collision_set = HashSet::with_capacity(raw_archive_files.len());
     for item in raw_archive_files {
         let Some(s) = item.as_str() else {
             return Err(invalid("provenance archiveFiles에는 문자열만 허용됩니다", None));
         };
         let norm = normalize_relative(s, false)?;
-        if !archive_set.insert(norm.clone()) {
+        let key = archive_entry_collision_key(&norm);
+        if !collision_set.insert(key) || !archive_set.insert(norm.clone()) {
             return Err(invalid("provenance archiveFiles에 중복 경로가 있습니다", None));
         }
         archive_files.push(norm);

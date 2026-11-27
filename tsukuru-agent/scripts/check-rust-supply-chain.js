@@ -131,7 +131,7 @@ function loadCargoMetadata(manifestPath = defaultManifest) {
   if (!fs.existsSync(lockPath)) {
     throw new Error(`Rust Cargo.lock not found: ${lockPath}`);
   }
-  const result = spawnSync('cargo', ['metadata', '--format-version', '1', '--locked', '--manifest-path', manifestPath], {
+  const result = spawnSync('cargo', ['metadata', '--format-version', '1', '--locked', '--all-features', '--manifest-path', manifestPath], {
     cwd: path.dirname(manifestPath),
     encoding: 'utf8',
     windowsHide: true,

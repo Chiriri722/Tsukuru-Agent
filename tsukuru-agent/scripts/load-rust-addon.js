@@ -27,18 +27,32 @@ function newestMtime(dirPath) {
   return newest;
 }
 
+function newestWorkspaceMtime() {
+  const rustRoot = path.join(appRoot, 'rust');
+  let newest = 0;
+  for (const rel of ['Cargo.toml', 'Cargo.lock']) {
+    const file = path.join(rustRoot, rel);
+    if (fs.existsSync(file)) newest = Math.max(newest, fs.statSync(file).mtimeMs);
+  }
+  for (const entry of fs.readdirSync(rustRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'target' || entry.name === 'app-cases' || entry.name === 'research') continue;
+    const memberDir = path.join(rustRoot, entry.name);
+    const cargoToml = path.join(memberDir, 'Cargo.toml');
+    if (fs.existsSync(cargoToml)) newest = Math.max(newest, fs.statSync(cargoToml).mtimeMs);
+    newest = Math.max(newest, newestMtime(path.join(memberDir, 'src')));
+  }
+  newest = Math.max(newest, newestMtime(path.join(appRoot, 'src', 'core', 'contracts', 'schemas')));
+  const probeScript = path.join(appRoot, 'src', 'core', 'windowsProbeJob.ps1');
+  if (fs.existsSync(probeScript)) newest = Math.max(newest, fs.statSync(probeScript).mtimeMs);
+  return newest;
+}
+
 function loadRustAddon(packageName, libName = packageName.replaceAll('-', '_')) {
-  const crateDir = path.join(appRoot, 'rust', packageName);
   const cdylibPath = path.join(targetReleaseDir, cdylibFilename(libName));
   const nodePath = path.join(targetReleaseDir, `${libName}.node`);
 
-  const srcMtime = Math.max(
-    newestMtime(path.join(crateDir, 'src')),
-    fs.existsSync(path.join(crateDir, 'Cargo.toml')) ? fs.statSync(path.join(crateDir, 'Cargo.toml')).mtimeMs : 0,
-  );
-  const needsBuild = !fs.existsSync(cdylibPath)
-    || !fs.existsSync(nodePath)
-    || fs.statSync(nodePath).mtimeMs < srcMtime;
+  const srcMtime = newestWorkspaceMtime();
+  const needsBuild = !fs.existsSync(nodePath) || fs.statSync(nodePath).mtimeMs < srcMtime;
 
   if (needsBuild) {
     const build = spawnSync(
