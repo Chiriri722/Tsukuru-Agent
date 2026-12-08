@@ -8,4 +8,5 @@ members = [
     "tyrano-validation-rs",
     "wolf-rs",
     "engine-napi-rs",
+    "gdevelop-rs",
 ]

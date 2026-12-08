@@ -13,6 +13,7 @@ default = []
 napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
 
 [dependencies]
+gdevelop-rs = { path = "../gdevelop-rs" }
 core-policy-rs = { path = "../core-policy-rs" }
 tyrano-validation-rs = { path = "../tyrano-validation-rs" }
 wolf-rs = { path = "../wolf-rs" }

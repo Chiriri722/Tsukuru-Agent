@@ -41,3 +41,32 @@ cargo test --manifest-path rust/Cargo.toml --workspace --locked
 ```
 
 게임 데이터 검증은 공개 합성 fixture로 수행했습니다. 실제 게임 플레이와 외부 감사는 별도입니다.
+
+## 08단계 GDevelop
+
+[GDevelop 엔진](gdevelop-rs/src/lib.rs)은 `data.js`의 `gdjs.projectData`에서 Text·BBText 필드를 추출하고 번역을 복사본에 적용합니다. 추출 결과와 번역본은 스테이징을 거쳐 게시합니다. [검증기](gdevelop-rs/src/verify.rs)는 기존 v1·v2 결과 형식과 사람용 요약을 제공합니다.
+
+- 기본 모드에서 `code*.js`는 원본 바이트를 유지합니다. `experimentalGdevelopCodeStrings`가 켜지면 Oxc가 스크립트를 실행하지 않고 분석합니다. 생성된 객체의 `setString`·`setBBText` 호출에서 분류를 통과한 리터럴만 편집합니다. 한글·일본어·이모지를 포함한 편집 범위는 Node와 같은 UTF-16 코드 단위입니다.
+- 문자열 리터럴이나 템플릿에 짝이 없는 서로게이트가 있으면 해당 파일 전체를 `gdevelop-code-report.json`에 기록합니다. 이전 Node 매핑이 이 파일을 가리키면 적용은 `E_MAPPING_CORRUPT`로 끝나고 기존 출력은 보존됩니다. Rust로 다시 추출하면 정상 스크립트와 `data.js`를 번역할 수 있습니다.
+- Electron ASAR, NW.js ZIP, 디렉터리형 `package.nw`, PE에 덧붙인 ZIP에서 네이티브 추출·적용·재포장 후 Node로 읽어 번역 바이트를 대조했습니다. 보호 런타임, ASAR 외부 자원, PE 접두부와 원본 해시도 확인했습니다.
+- `rust-anything record --from-tests`로 테스트에서 수집한 실제 호출 22건을 포함해 총 291건을 기록했습니다. 290건에서 Acorn과 결과가 일치했고, 1건은 사용자가 선택한 서로게이트 파일 차단 진단과 일치했습니다. 추가 퍼즈 191건과 별도 입력 94건은 모두 일치했습니다. 기록에 없는 문법 오류의 세부 문구는 파서에 따라 달라질 수 있습니다.
+- `data.js`는 UTF-8의 JSON 객체를 전제로 합니다. JSON 값 자체에 짝이 없는 서로게이트 이스케이프가 있으면 프로젝트 데이터 파싱 오류를 반환합니다. 파일별로 건너뛰고 다른 번역을 계속하는 동작은 `code*.js` 분석에 적용됩니다.
+
+동일 입력으로 Node와 Rust를 번갈아 실행한 독립 프로세스 5쌍의 중앙값입니다. `data.js`는 추출 텍스트와 생성 시각을 제외한 manifest의 해시를 대조했고, 코드 분석은 후보와 UTF-16 위치의 해시를 대조했습니다. 전체 시간에는 fixture 생성과 결과 확인이 포함됩니다.
+
+| 워크로드 | 추출·분석 Node → Rust | 전체 Node → Rust | 최대 RSS Node → Rust |
+|---|---:|---:|---:|
+| `data.js` 텍스트 객체 1,000개 | 40.70 → 31.37 ms | 51.05 → 42.14 ms | 64.88 → 61.55 MiB |
+| 생성 스크립트의 문자열 호출 1,000개 | 32.14 → 12.66 ms | 33.98 → 14.25 ms | 66.05 → 59.27 MiB |
+
+Windows에서 `cargo test --workspace --locked` 21개와 `npm run verify`·`npm run test:order` 각각 503개가 통과했습니다. GDevelop 네이티브 계약 테스트 12개가 포함됩니다. rustfmt, Clippy, Electron 연동, CI 성능 검사 6종과 외부 크레이트 193개의 라이선스 검사도 통과했습니다. release CLI 기록 58건은 모두 Node 폴백에서 통과했고 드리프트는 0건입니다. 엔진의 Rust 실행 결과는 위의 함수 검사와 계약 테스트에서 확인합니다.
+
+애플리케이션 폴더에서 GDevelop만 다시 검사할 수 있습니다.
+
+```powershell
+npm run compile:cli
+node --test test/contract/rust-gdevelop-*.test.js
+node scripts/verify-native-engine-gates.js gdevelop-rs
+node scripts/benchmark-native-validation.js gdevelop-data
+node scripts/benchmark-native-validation.js gdevelop-ast
+```

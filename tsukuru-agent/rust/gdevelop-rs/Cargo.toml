@@ -1,0 +1,24 @@
+[package]
+name = "gdevelop-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "GDevelop project translation and static analysis of generated text setters"
+
+[dependencies]
+container-rs = { path = "../container-rs" }
+core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
+tyrano-validation-rs = { path = "../tyrano-validation-rs" }
+oxc_allocator = "=0.158.0"
+oxc_ast = "=0.158.0"
+oxc_ast_visit = "=0.158.0"
+oxc_diagnostics = "=0.158.0"
+oxc_parser = { version = "=0.158.0", features = ["regular_expression"] }
+oxc_semantic = "=0.158.0"
+oxc_span = "=0.158.0"
+regex = "1"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+uuid = { version = "1", features = ["v4"] }

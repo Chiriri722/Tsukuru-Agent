@@ -1,10 +1,48 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { loadRustAddon } = require('./load-rust-addon.js');
-const { createTyranoFixture, createWolfFixture } = require('./run-benchmarks.js');
+const { createGDevelopFixture, createTyranoFixture, createWolfFixture } = require('./run-benchmarks.js');
+
+function sha256(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function measureGdevelop(engine, addon, root) {
+  const service = addon ? null : new (require('../.build/app/src/js/gdevelop/GDevelopService.js').GDevelopService)();
+  const analyze = addon ? addon.analyzeGDevelopCodeSource :
+    require('../.build/app/src/js/gdevelop/GDevelopCodeProfile.js').analyzeGDevelopCodeSource;
+  const start = performance.now();
+  const entries = 1000;
+  let parseMs;
+  let report;
+  if (engine === 'gdevelop-ast') {
+    const source = Array.from({ length: entries }, (_, i) =>
+      `gdjs.level.GDTextObjects0[0].setString('대사 😀 ${i}');`).join('\n');
+    const parseStart = performance.now();
+    const analysis = analyze(source, 'code0.js');
+    parseMs = performance.now() - parseStart;
+    assert.equal(analysis.safeCandidates.length, entries);
+    report = { ok: true, digest: sha256(JSON.stringify(analysis.safeCandidates)) };
+  } else {
+    const { sourceRoot } = createGDevelopFixture(root, { gdevelopEntries: entries });
+    const parseStart = performance.now();
+    const extracted = addon ? JSON.parse(addon.gdevelopExtract(sourceRoot, false, false)) :
+      { ok: true, value: service.extract({ projectRoot: sourceRoot }) };
+    parseMs = performance.now() - parseStart;
+    assert.equal(extracted.ok, true);
+    assert.equal(extracted.value.extractedEntries, entries);
+    const manifest = JSON.parse(fs.readFileSync(extracted.value.manifestPath, 'utf8'));
+    delete manifest.createdAt;
+    const text = fs.readFileSync(path.join(extracted.value.extractDir, 'gdevelop-text.txt'));
+    report = { ok: true, manifestDigest: sha256(JSON.stringify(manifest)), textDigest: sha256(text) };
+  }
+  return { report, files: [], parseMs, workflowMs: performance.now() - start,
+    maxRssMiB: process.resourceUsage().maxRSS / 1024, entries };
+}
 
 function measure(engine, runtime) {
   const addon = runtime === 'rust' ? loadRustAddon('engine-napi-rs') : null;
@@ -21,6 +59,7 @@ function measure(engine, runtime) {
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tsukuru-validator-bench-'));
   try {
+    if (engine.startsWith('gdevelop-')) return measureGdevelop(engine, addon, root);
     const start = performance.now();
     const fixture = engine === 'wolf' ? createWolfFixture(root, { wolfEntries: 600 })
       : createTyranoFixture(root, { tyranoFiles: 40, tyranoLines: 100 });
@@ -72,6 +111,8 @@ function compare(engine) {
 if (process.argv.length === 4) {
   console.log(JSON.stringify(measure(process.argv[2], process.argv[3])));
 } else {
-  compare('tyrano');
-  compare('wolf');
+  const engines = ['tyrano', 'wolf', 'gdevelop-data', 'gdevelop-ast'];
+  const selected = process.argv[2];
+  if (selected && !engines.includes(selected)) throw new Error('Unknown engine benchmark: ' + selected);
+  for (const engine of selected ? [selected] : engines) compare(engine);
 }

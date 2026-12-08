@@ -266,4 +266,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createTyranoFixture, createWolfFixture };
+module.exports = { createGDevelopFixture, createTyranoFixture, createWolfFixture };

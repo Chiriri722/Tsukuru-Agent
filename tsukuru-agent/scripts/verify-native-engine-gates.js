@@ -1,5 +1,6 @@
 // Run after npm run compile:cli. Uses rust-anything 5.2's generated bridges in a temporary directory.
 const { spawnSync } = require('node:child_process');
+const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -23,6 +24,18 @@ const wolf = {
     wolf_rs::apply::inspect_wolf_binary_mappings(std::path::Path::new(&data_root), &manifest)
 }`,
 };
+const gdevelop = {
+  crate: 'gdevelop-rs',
+  source: 'src/js/gdevelop/GDevelopCodeProfile',
+  fn: 'analyzeGDevelopCodeSource',
+  otherExports: ['analyzeGDevelopCodeProject', 'encodeJavaScriptString', 'rewriteGDevelopCodeSource'],
+  adapter: `pub fn analyze_g_develop_code_source(source: String, file: String) -> Result<serde_json::Value, String> {
+    let analysis = gdevelop_rs::profile::analyze_source(&source, &file)
+        .map_err(|message| format!("SyntaxError: {message}"))?;
+    serde_json::to_value(analysis).map_err(|error| error.to_string())
+}`,
+};
+const unpairedLiteral = [String.raw`g.GDAObjects1[0].setString("a\ud800");`, 'surrogate.js'];
 
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, stdio: 'inherit', windowsHide: true });
@@ -31,6 +44,7 @@ function run(command, args, cwd) {
 }
 
 function domainInputs(work, unit) {
+  if (unit === gdevelop) return codeSourceInputs();
   if (unit === scoring) {
     const scores = [49.5, 74.49, 74.5, 89.5, 100].map(value => [{
       extractionCoverage: value, mappingIntegrity: value, reinsertionValidity: value,
@@ -54,14 +68,70 @@ function domainInputs(work, unit) {
   return [...mapped, [root, null], [root, 'text'], [root, { entries: [null, 3, false] }]];
 }
 
+function codeSourceInputs() {
+  const object = 'gdjs.SceneCode.GDMessageObjects1[i]';
+  const scripts = [
+    `/* 😀 */ ${object}.setString("일본어와 日本語 😀"); ${object}.setBBText('다음 줄!');`,
+    `throw new Error("must never be executed");\r\n${object}.setString("읽기 전용 분석");`,
+    `other.setString("ordinary text"); ${object}['setString']('computed call');`,
+    `${object}.setString('a.png', 'ignored argument'); ${object}.setString('menu_id');`,
+    `${object}.setString(''); ${object}.setString('123'); ${object}.setBBText('　');`,
+    `${object}.setString("quoted \\"word\\""); ${object}.setString('line\\nnext');`,
+    `#!/usr/bin/env node\n// 그림 🎨\n${object}.setBBText('안녕하세요!');`,
+    'const missing = ;',
+    '"unfinished',
+    'return 1;',
+  ];
+  return [...scripts.map((source, index) => [source, `장면/code${index}.js`]), unpairedLiteral];
+}
+
+function pinUnpairedLiteralDecision(dir) {
+  const records = fs.readFileSync(path.join(dir, 'cases.jsonl'), 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
+  const record = records.find(row => row.fn === gdevelop.fn
+    && row.args[0] === unpairedLiteral[0] && row.args[1] === unpairedLiteral[1]);
+  const candidate = {
+    file: unpairedLiteral[1], value: { $utf16: [97, 0xd800] }, start: 27, end: 36,
+    quote: '"', callee: 'setString', candidateIndex: 0,
+  };
+  assert.deepEqual(record?.ok, {
+    safeCandidates: [candidate], approvedContextCandidates: [candidate], ambiguousCandidates: [],
+  }, 'Acorn behavior changed for the approved unpaired-surrogate difference');
+  const decision = {
+    fn: gdevelop.fn, args: unpairedLiteral,
+    actual: { error: 'Unpaired UTF-16 surrogate in surrogate.js. Code editing is disabled for this file (1:27)', error_type: 'SyntaxError' },
+    reason: 'The Rust profile rejects the entire file when a literal contains an unpaired UTF-16 surrogate.',
+  };
+  fs.writeFileSync(path.join(dir, 'known-diffs.jsonl'), JSON.stringify(decision) + '\n');
+}
+
 function compiledSource(unit) {
   return path.join(app, '.build/app', unit.source + '.js');
+}
+
+function gdevelopTestCommand(work) {
+  // The suite imports compiled CommonJS. Transpile the temporary instrumented TS under that same module URL.
+  const capture = path.join(work, 'capture-profile.cjs');
+  const tsconfig = JSON.stringify(path.join(app, 'tsconfig.build.json'));
+  const source = JSON.stringify(path.join(work, gdevelop.source + '.ts'));
+  fs.writeFileSync(capture, `const ts = require(${JSON.stringify(require.resolve('typescript'))});
+const fs = require('node:fs');
+const config = ts.getParsedCommandLineOfConfigFile(${tsconfig}, {}, ts.sys);
+require('node:module').registerHooks({ load(url, context, next) {
+  if (url !== ${JSON.stringify(pathToFileURL(compiledSource(gdevelop)).href)}) return next(url, context);
+  process.once('exit', code => { if (code === 0) fs.writeFileSync(${JSON.stringify(path.join(work, 'profile-tests-passed'))}, 'passed'); });
+  const script = ts.transpileModule(fs.readFileSync(${source}, 'utf8'), { fileName: ${source}, compilerOptions: config.options });
+  return { shortCircuit: true, format: 'commonjs', source: script.outputText };
+} });\n`);
+  return ['--from-tests', '--', process.execPath, '--require', capture, '--test',
+    '--test-name-pattern=^(generated text AST decisions|translated literals preserve|invalid script,)',
+    path.join(app, 'test/contract/rust-gdevelop-profile-parity.test.js')];
 }
 
 function checkUnit(unit, work, loader) {
   const dir = path.join(work, unit.crate + '-proof');
   run('rust-anything', ['bridge', work, unit.source + '.ts', '--out', dir,
-    '--name', unit.crate + '-proof', '--allocator', 'rusty_alloc'], work);
+    '--name', unit.crate + '-proof', '--allocator', 'rusty_alloc',
+    ...(unit.otherExports ?? []).flatMap(name => ['--keep', name])], work);
   const manifest = path.join(dir, 'Cargo.toml');
   const dep = JSON.stringify(path.join(app, 'rust', unit.crate).split(path.sep).join('/'));
   fs.appendFileSync(manifest, `\n[dependencies.${unit.crate}]\npath = ${dep}\n`);
@@ -70,15 +140,27 @@ function checkUnit(unit, work, loader) {
 
   const inputs = path.join(dir, 'domain.jsonl');
   fs.writeFileSync(inputs, domainInputs(work, unit).map(args => JSON.stringify({ fn: unit.fn, args })).join('\n') + '\n');
-  run('rust-anything', ['record', dir, '--module', compiledSource(unit), '--inputs', inputs, '--messages'], work);
+  run('rust-anything', ['record', dir, '--module', compiledSource(unit), '--inputs', inputs, '--messages',
+    ...(unit === gdevelop ? gdevelopTestCommand(work) : [])], work);
+  if (unit === gdevelop) {
+    assert.ok(fs.existsSync(path.join(work, 'profile-tests-passed')), 'GDevelop capture tests did not pass');
+    assert.ok(fs.readFileSync(path.join(dir, 'test-inputs.jsonl'), 'utf8').trim(), 'No calls captured from GDevelop tests');
+    pinUnpairedLiteralDecision(dir);
+  }
   run('rust-anything', ['build', dir], work);
   run('rust-anything', ['diff', dir], work);
   run('rust-anything', ['fuzz', dir, loader, '--seed', '60607'], work);
-  run('rust-anything', ['gate', dir, loader, '--held-out-seed', '60701'], work);
+  run('rust-anything', ['gate', dir, loader, '--held-out-seed', '60701',
+    ...(unit === gdevelop ? ['--accept-known-diffs', '1'] : [])], work);
 }
 
 function main() {
-  const units = [scoring, wolf];
+  const allUnits = [scoring, wolf, gdevelop];
+  const requested = process.argv.slice(2);
+  for (const name of requested) {
+    if (!allUnits.some(unit => unit.crate === name)) throw new Error(`Unknown proof crate: ${name}`);
+  }
+  const units = requested.length ? allUnits.filter(unit => requested.includes(unit.crate)) : allUnits;
   for (const unit of units) {
     if (!fs.existsSync(compiledSource(unit))) throw new Error('Run npm run compile:cli before the native engine gates.');
   }
@@ -87,7 +169,7 @@ function main() {
     // bridge and gate append provenance to the root they analyze.
     fs.cpSync(path.join(app, 'src'), path.join(work, 'src'), { recursive: true });
     for (const file of ['package.json', 'tsconfig.json']) fs.copyFileSync(path.join(app, file), path.join(work, file));
-    // Fuzz and gate have no --module switch. Resolve those two original TS modules to their compiled CLI code.
+    // Fuzz and gate have no --module switch. Resolve the original TS modules to their compiled CLI code.
     const modules = units.map(unit => [
       pathToFileURL(path.join(work, unit.source + '.ts')).href,
       pathToFileURL(compiledSource(unit)).href,

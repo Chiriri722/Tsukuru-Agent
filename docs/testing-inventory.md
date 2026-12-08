@@ -16,7 +16,7 @@ npm run check:layer-boundaries
 npm run verify:package
 ```
 
-`npm test`는 73개 테스트 파일에서 현재 482개 검사를 실행합니다. 이 inventory 수치는 top-level `test(...)` 선언 기준이며 nested subtest는 실행 결과에서 별도로 집계됩니다. 테스트는 책임별 디렉터리로 나뉘며 `test/helpers/`에는 공유 fixture·snapshot·INV-01~06 추적표만 둡니다. `npm run test:coverage`는 같은 suite의 전체 내장 coverage를 측정하고, `npm run test:coverage:core`는 안정화된 schema/path/transaction 경계에 core coverage 하한선 line 70%, branch 50%, function 85%를 적용합니다. `npm run test:order`는 고정 seed로 파일 순서를 섞어 재현 가능한 순서 의존성 검사를 수행합니다. Windows CI의 `npm run test:electron`은 실제 Electron에서 sandbox preload와 양방향 IPC뿐 아니라 RPG/Wolf 추출·적용 요청, 설정 저장·닫기, 화면 전환을 추가 검증합니다.
+`npm test`는 76개 테스트 파일에서 현재 490개 검사를 실행합니다. 이 inventory 수치는 top-level `test(...)` 선언 기준이며 nested subtest는 실행 결과에서 별도로 집계됩니다. 테스트는 책임별 디렉터리로 나뉘며 `test/helpers/`에는 공유 fixture·snapshot·INV-01~06 추적표만 둡니다. `npm run test:coverage`는 같은 suite의 전체 내장 coverage를 측정하고, `npm run test:coverage:core`는 안정화된 schema/path/transaction 경계에 core coverage 하한선 line 70%, branch 50%, function 85%를 적용합니다. `npm run test:order`는 고정 seed로 파일 순서를 섞어 재현 가능한 순서 의존성 검사를 수행합니다. Windows CI의 `npm run test:electron`은 실제 Electron에서 sandbox preload와 양방향 IPC뿐 아니라 RPG/Wolf 추출·적용 요청, 설정 저장·닫기, 화면 전환을 추가 검증합니다.
 
 ## 스키마 검증 계약 스니펫
 
@@ -106,6 +106,9 @@ npm run verify:package
 - `test/contract/rust-container-parity.test.js` — `container-rs` Rust/napi와 Node Electron ASAR·NW.js ZIP/디렉터리/PE-appended ZIP·디렉터리·provenance 동등성 계약
 - `test/contract/rust-core-policy-parity.test.js` — `core-policy-rs` Rust/napi와 Node 스키마·경로·자원·진단·번역 린트·사전 1,000건 퍼즈 동등성 계약
 - `test/contract/rust-core-runtime-parity.test.js` — `core-runtime-rs` Rust/napi와 Node 원자적 트랜잭션·Electron fuse·PE `INTEGRITY/ELECTRONASAR`·Authenticode·`rpgTranslationPack` 동등성 계약
+- `test/contract/rust-gdevelop-profile-parity.test.js` — AST 후보, UTF-16 범위, 파일 단위 진단과 보호 경로 검사
+- `test/contract/rust-gdevelop-service-parity.test.js` — GDevelop 추출·복사본 적용·매핑과 오류 시 출력 보존 검사
+- `test/contract/rust-gdevelop-verify-parity.test.js` — 검증 점수·진단과 ASAR 및 NW.js 패키지 4종 왕복 검사
 - `test/contract/rust-tyrano-parity.test.js` — TyranoScript 추출·검사·적용, UTF-16 위치와 UTF-8·Shift_JIS 출력 바이트 비교
 - `test/contract/rust-validation-parity.test.js` — 공유 점수·진단 정렬·보호 경로와 파일 차이 계산 비교
 - `test/contract/rust-wolf-apply-parity.test.js` — Wolf 바이너리 검증·복사본 적용·CP932 보존과 실패 시 원본 보존 검사
