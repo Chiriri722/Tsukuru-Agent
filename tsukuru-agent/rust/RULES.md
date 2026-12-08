@@ -9,3 +9,4 @@ Behavior the port must keep exactly, learned from corrections. Every agent promp
 - Preserve Shift_JIS/CP932 and UTF-8 round-trip fidelity; reject unrepresentable characters with E_ENCODING_UNREPRESENTABLE instead of lossy conversion.
 - Preserve JSON object key order using serde_json preserve_order (indexmap with shift_remove) and match JS UTF-16 AST span offsets for GDevelop code profiles.
 - Use `--allocator rusty_alloc` on Windows builds and pin `zip = { default-features = false, features = ["deflate"] }` (avoiding default `bzip2`/`zstd-sys`) so crates compile without requiring a C compiler on PATH or non-allowlisted licenses.
+- Wolf v2 apply writes CP932 for CP932 source records and returns E_ENCODING_UNREPRESENTABLE before publishing any output when a translation cannot be represented, even though the legacy Node writer uses UTF-8.

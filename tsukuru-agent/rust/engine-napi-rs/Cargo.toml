@@ -1,0 +1,25 @@
+[package]
+name = "engine-napi-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Node bindings for Tsukuru's native engine parity checks"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = []
+napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
+
+[dependencies]
+core-policy-rs = { path = "../core-policy-rs" }
+tyrano-validation-rs = { path = "../tyrano-validation-rs" }
+wolf-rs = { path = "../wolf-rs" }
+napi = { version = "2", default-features = false, features = ["napi8", "serde-json"], optional = true }
+napi-derive = { version = "2", optional = true }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[build-dependencies]
+napi-build = { version = "2", optional = true }

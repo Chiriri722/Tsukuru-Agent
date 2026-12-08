@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { loadRustAddon } = require('./load-rust-addon.js');
+const { createTyranoFixture, createWolfFixture } = require('./run-benchmarks.js');
+
+function measure(engine, runtime) {
+  const addon = runtime === 'rust' ? loadRustAddon('engine-napi-rs') : null;
+  const inspectTyrano = addon ? root => {
+    const result = JSON.parse(addon.tyranoInspect(root));
+    assert.equal(result.ok, true);
+    return result.value;
+  } : require('../.build/app/src/core/validation/engines/tyrano.js').inspectTyranoProject;
+  const inspectWolf = addon ? (root, manifest) =>
+    JSON.parse(addon.inspectWolfBinaryMappings(root, JSON.stringify(manifest)))
+    : require('../.build/app/src/core/validation/engines/wolf.js').inspectWolfBinaryMappings;
+  const snapshot = addon ? root => JSON.parse(addon.snapshotDirectory(root, 20000))
+    : require('../.build/app/src/core/validation/fileMap.js').snapshotDirectory;
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tsukuru-validator-bench-'));
+  try {
+    const start = performance.now();
+    const fixture = engine === 'wolf' ? createWolfFixture(root, { wolfEntries: 600 })
+      : createTyranoFixture(root, { tyranoFiles: 40, tyranoLines: 100 });
+    const parseStart = performance.now();
+    const report = engine === 'wolf' ? inspectWolf(fixture.sourceRoot, fixture.manifest)
+      : inspectTyrano(fixture.sourceRoot);
+    const parseMs = performance.now() - parseStart;
+    const files = snapshot(fixture.sourceRoot);
+    return { report, files, parseMs, workflowMs: performance.now() - start,
+      maxRssMiB: process.resourceUsage().maxRSS / 1024, entries: fixture.textEntries };
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function worker(engine, runtime) {
+  const run = spawnSync(process.execPath, [__filename, engine, runtime], {
+    encoding: 'utf8', windowsHide: true, timeout: 120000,
+  });
+  if (run.status !== 0) throw new Error(run.stderr || String(run.error || run.status));
+  return JSON.parse(run.stdout);
+}
+
+function median(runs, field) {
+  const values = runs.map(run => run[field]).sort((a, b) => a - b);
+  return Number(values[Math.floor(values.length / 2)].toFixed(2));
+}
+
+function compare(engine) {
+  const runs = { rust: [], node: [] };
+  for (let round = 0; round < 5; round++) {
+    const pair = {};
+    for (const runtime of round % 2 ? ['rust', 'node'] : ['node', 'rust']) {
+      pair[runtime] = worker(engine, runtime);
+      runs[runtime].push(pair[runtime]);
+    }
+    assert.equal(pair.node.report.ok, true);
+    assert.deepEqual(pair.rust.report, pair.node.report);
+    assert.deepEqual(pair.rust.files, pair.node.files);
+  }
+  const result = { engine, entries: runs.node[0].entries, pairs: runs.node.length };
+  for (const [runtime, samples] of Object.entries(runs)) {
+    result[runtime] = Object.fromEntries(['parseMs', 'workflowMs', 'maxRssMiB'].map(
+      field => [field, median(samples, field)]));
+  }
+  console.log(JSON.stringify(result));
+}
+
+if (process.argv.length === 4) {
+  console.log(JSON.stringify(measure(process.argv[2], process.argv[3])));
+} else {
+  compare('tyrano');
+  compare('wolf');
+}

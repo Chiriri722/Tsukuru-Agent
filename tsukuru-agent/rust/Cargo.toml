@@ -5,4 +5,7 @@ members = [
     "core-policy-rs",
     "core-runtime-rs",
     "container-rs",
+    "tyrano-validation-rs",
+    "wolf-rs",
+    "engine-napi-rs",
 ]

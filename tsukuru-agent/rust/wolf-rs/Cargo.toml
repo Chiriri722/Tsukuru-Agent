@@ -1,0 +1,17 @@
+[package]
+name = "wolf-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Native Wolf RPG map extraction, metadata and copy-only binary application"
+
+[dependencies]
+core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
+tyrano-validation-rs = { path = "../tyrano-validation-rs" }
+encoding_rs = "0.8"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+indexmap = { version = "2", features = ["serde"] }
+rmp-serde = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
