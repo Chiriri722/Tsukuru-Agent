@@ -1,4 +1,5 @@
 use crate::encoding::decode_encoding;
+use crate::js_json::js_text;
 use crate::path_safety::relative_path_string;
 use chrono::{SecondsFormat, Utc};
 use serde_json::{json, Map, Value};
@@ -31,11 +32,57 @@ pub fn create_manifest(format: &str) -> Value {
     })
 }
 
+// Object.keys enumerates integer-index properties before other own properties.
+fn properties(object: &Map<String, Value>) -> Vec<(&String, &Value)> {
+    let mut entries: Vec<_> = object.iter().collect();
+    entries.sort_by_cached_key(|(key, _)| {
+        key.parse::<u32>()
+            .ok()
+            .filter(|index| *index != u32::MAX && index.to_string() == key.as_str())
+            .unwrap_or(u32::MAX)
+    });
+    entries
+}
+
+fn line_number(key: &str) -> Value {
+    let key =
+        key.trim_start_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'));
+    let (negative, value) = match key.strip_prefix('-') {
+        Some(tail) => (true, tail),
+        None => (false, key.strip_prefix('+').unwrap_or(key)),
+    };
+    let (radix, digits) = match value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+    {
+        Some(tail) => (16, tail),
+        None => (10, value),
+    };
+    let len = digits
+        .bytes()
+        .take_while(|b| char::from(*b).is_digit(radix))
+        .count();
+    if len == 0 {
+        return Value::Null;
+    } // JSON.stringify(NaN)
+    if let Ok(number) = i64::from_str_radix(&digits[..len], radix) {
+        return json!(if negative { -number } else { number });
+    }
+    let number = if radix == 10 {
+        digits[..len].parse().unwrap_or(f64::INFINITY)
+    } else {
+        digits[..len].chars().fold(0.0, |n, c| {
+            n * 16.0 + f64::from(c.to_digit(16).unwrap_or(0))
+        })
+    };
+    json!(if negative { -number } else { number })
+}
+
 pub fn build_rpg_manifest(gb: &Value) -> Value {
     let mut manifest = create_manifest("rpgmv");
     let mut entries = Vec::new();
     if let Some(gb_obj) = gb.as_object() {
-        for (jpath, file_entry) in gb_obj {
+        for (jpath, file_entry) in properties(gb_obj) {
             let extract_file = if jpath == "ext_javascript.json" {
                 "ext_javascript.js".to_string()
             } else {
@@ -46,33 +93,33 @@ pub fn build_rpg_manifest(gb: &Value) -> Value {
                 format!("{stem}.txt")
             };
             if let Some(data_obj) = file_entry.get("data").and_then(Value::as_object) {
-                for (cid, entry) in data_obj {
-                    let line_start: i64 = cid.trim().parse().unwrap_or(0);
-                    let origin = entry.get("origin").and_then(Value::as_str).unwrap_or("");
+                for (cid, entry) in properties(data_obj) {
+                    let line_start = line_number(cid);
+                    let origin = js_text(entry.get("origin"));
                     let origin_text = entry
                         .get("originText")
                         .and_then(Value::as_str)
                         .unwrap_or("");
-                    let val_str = match entry.get("val") {
-                        Some(Value::String(s)) => s.clone(),
-                        Some(other) => other.to_string(),
-                        None => "undefined".to_string(),
-                    };
+                    let val_str = js_text(entry.get("val"));
                     let end_line = entry
                         .get("m")
-                        .and_then(Value::as_i64)
-                        .unwrap_or(line_start);
-                    let qpath = entry.get("qpath").and_then(Value::as_str).unwrap_or("");
+                        .filter(|v| !v.is_null())
+                        .unwrap_or(&line_start);
+                    let qpath = entry
+                        .get("qpath")
+                        .filter(|v| !v.is_null())
+                        .cloned()
+                        .unwrap_or_else(|| json!(""));
 
                     let mut mv = Map::new();
                     mv.insert("qpath".to_string(), json!(qpath));
                     if let Some(conf) = entry.get("conf") {
-                        if !conf.is_null() {
-                            mv.insert("conf".to_string(), conf.clone());
-                        }
+                        mv.insert("conf".to_string(), conf.clone());
                     }
                     mv.insert("endLine".to_string(), json!(end_line));
-                    mv.insert("originFile".to_string(), json!(origin));
+                    if let Some(origin) = entry.get("origin") {
+                        mv.insert("originFile".to_string(), origin.clone());
+                    }
 
                     entries.push(json!({
                         "id": format!("{origin}#{val_str}"),
@@ -120,10 +167,7 @@ pub fn build_wolf_manifest(
             if decoded.ends_with('\0') {
                 decoded.pop();
             }
-            let source_file = item
-                .get("sourceFile")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let source_file = item.get("sourceFile").and_then(Value::as_str).unwrap_or("");
             let rel = if !source_dir.is_empty() {
                 relative_path_string(Path::new(source_dir), Path::new(source_file))
             } else {

@@ -1,4 +1,5 @@
 use super::{error, OpResult};
+use core_policy_rs::js_json;
 use core_policy_rs::types::{error_codes as err, OperationError};
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -40,14 +41,13 @@ impl<'a> Script<'a> {
                 "GDevelop data.js의 projectData JSON 범위가 닫히지 않았습니다",
             )
         })?;
-        let mut data = serde_json::from_str(&source[start..end]).map_err(|parse| {
+        let data = js_json::parse(&source[start..end]).map_err(|parse| {
             OperationError::new(
                 err::VERIFY_FAILED,
                 "GDevelop gdjs.projectData JSON 파싱에 실패했습니다",
                 Some(json!({"error":format!("SyntaxError: {parse}")})),
             )
         })?;
-        order_keys(&mut data);
         Ok(Self {
             prefix: &source[..start],
             suffix: &source[end..],
@@ -56,11 +56,12 @@ impl<'a> Script<'a> {
     }
 
     pub fn render(&self) -> OpResult<String> {
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(self.prefix.as_bytes());
-        stringify(&self.data, &mut bytes)?;
-        bytes.extend_from_slice(self.suffix.as_bytes());
-        String::from_utf8(bytes).map_err(super::internal)
+        Ok(format!(
+            "{}{}{}",
+            self.prefix,
+            js_json::stringify(&self.data),
+            self.suffix
+        ))
     }
 }
 
@@ -92,66 +93,6 @@ fn object_end(source: &str, start: usize) -> Option<usize> {
         }
     }
     None
-}
-
-fn js_array_index(key: &str) -> Option<u32> {
-    if key.starts_with('+') || (key.len() > 1 && key.starts_with('0')) {
-        return None;
-    }
-    key.parse::<u32>().ok().filter(|n| *n != u32::MAX)
-}
-
-// Object.entries and JSON.stringify enumerate array-index keys first, in numeric order.
-fn order_keys(value: &mut Value) {
-    match value {
-        Value::Object(map) => {
-            if map.keys().any(|key| js_array_index(key).is_some()) {
-                let mut entries: Vec<_> = std::mem::take(map).into_iter().collect();
-                entries.sort_by_key(|(key, _)| js_array_index(key).unwrap_or(u32::MAX));
-                map.extend(entries);
-            }
-            map.values_mut().for_each(order_keys);
-        }
-        Value::Array(items) => items.iter_mut().for_each(order_keys),
-        _ => {}
-    }
-}
-
-fn stringify(value: &Value, out: &mut Vec<u8>) -> OpResult<()> {
-    match value {
-        Value::Array(items) => {
-            out.push(b'[');
-            for (i, v) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(b',');
-                }
-                stringify(v, out)?;
-            }
-            out.push(b']');
-        }
-        Value::Object(map) => {
-            out.push(b'{');
-            for (i, (k, v)) in map.iter().enumerate() {
-                if i > 0 {
-                    out.push(b',');
-                }
-                serde_json::to_writer(&mut *out, k).map_err(super::internal)?;
-                out.push(b':');
-                stringify(v, out)?;
-            }
-            out.push(b'}');
-        }
-        Value::Number(n) => {
-            let f = n
-                .as_f64()
-                .ok_or_else(|| error(err::VERIFY_FAILED, "Invalid JSON number"))?;
-            out.extend_from_slice(ryu_js::Buffer::new().format_finite(f).as_bytes());
-        }
-        scalar => {
-            serde_json::to_writer(&mut *out, scalar).map_err(super::internal)?;
-        }
-    }
-    Ok(())
 }
 
 pub(super) struct Candidate<'a> {

@@ -11,3 +11,4 @@ Behavior the port must keep exactly, learned from corrections. Every agent promp
 - Use `--allocator rusty_alloc` on Windows builds and pin `zip = { default-features = false, features = ["deflate"] }` (avoiding default `bzip2`/`zstd-sys`) so crates compile without requiring a C compiler on PATH or non-allowlisted licenses.
 - Wolf v2 apply writes CP932 for CP932 source records and returns E_ENCODING_UNREPRESENTABLE before publishing any output when a translation cannot be represented, even though the legacy Node writer uses UTF-8.
 - In the GDevelop code profile, diagnose a code file containing an unpaired UTF-16 surrogate literal and keep the entire file immutable. Valid scalar text including emoji remains eligible in other files.
+- For RPG Maker MV/MZ game JSON, reject an unpaired UTF-16 surrogate with a diagnostic identifying the file and preserve the original and previous output. Accept valid surrogate pairs and other Unicode scalar text.

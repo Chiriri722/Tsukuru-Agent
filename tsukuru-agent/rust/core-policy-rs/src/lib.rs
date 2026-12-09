@@ -1,6 +1,7 @@
 pub mod contracts;
 pub mod diagnostics;
 pub mod encoding;
+pub mod js_json;
 pub mod manifest;
 #[cfg(feature = "napi")]
 pub mod napi_bridge;

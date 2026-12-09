@@ -70,3 +70,34 @@ node scripts/verify-native-engine-gates.js gdevelop-rs
 node scripts/benchmark-native-validation.js gdevelop-data
 node scripts/benchmark-native-validation.js gdevelop-ast
 ```
+
+## 09단계 · RPG Maker MV/MZ
+
+`rpgmv-rs`가 MV/MZ 데이터와 이벤트 대사, 외부 CSV, YAML, 플러그인 파라미터를 추출하고 번역을 적용합니다. 검증기는 백업에 이미 있던 참조 오류와 새로 생긴 손상을 구분합니다. 리뷰는 화자·용어·원본 해시를, 복구는 미리보기와 기존 manifest 백업·교체를 지원합니다. 서비스의 진행률·취소와 파일 게시도 계약 검사에 포함합니다.
+
+압축 매핑은 팩의 무결성 해시에 포함됩니다. 원래 Node가 사용한 기본 압축 수준과 Chromium zlib 사전을 Rust로 재현했습니다. 추출 옵션 11개 조합에서 원본 Node의 압축 바이트와 일치했습니다. 1,000개 액터를 가진 팩을 양방향으로 교차 패치하고 적용한 뒤 게임 파일까지 대조했습니다. 압축기 출처·라이선스는 `rpgmv-rs/src/formats/deflate/NOTICE.md`에 있습니다.
+
+`rust-anything`의 두 함수 gate는 기록 입력 777개, 새 퍼징 입력 605개, 별도 검증 입력 131개를 통과했습니다. 검사 스크립트는 rust-anything이 생성하는 임시 브리지에서 실제 크레이트 함수를 호출합니다. 일반 release CLI는 10단계 라우팅 전까지 Node로 위임합니다. `verify-native-rpg-replay.js`는 테스트 프로세스에서만 RPG 호출을 네이티브 모듈로 연결해 고정 CLI 기록 58건을 모두 재생하고 실제 함수 호출 여부도 단언합니다. 기존 녹화본에서의 CLI 드리프트는 0건입니다.
+
+실사용 한글 패치 작업 폴더의 매핑 20개, 매니페스트 24개, 백업 JSON 770개를 읽기 전용으로 대조했습니다. 814개 모두 값과 키 순서가 일치했습니다. 추출 대상 게임 JSON, 플러그인 레지스트리 또는 적용에 사용하는 백업 JSON에서 짝이 없는 UTF-16 서로게이트를 발견하면 파일명·행·UTF-16 열·코드 단위를 진단하고 게시 전에 중단합니다. 원본과 기존 출력이 보존되며, 정상 서로게이트 쌍은 허용합니다. 추출에서 단순 복사한 파일은 원래 바이트를 유지하며, 적용할 게임 JSON은 게시 전 구조 검사를 거칩니다. 표본과 검사 범위는 `specs/006-compact-rpg-extraction/verification.md`에 기록했습니다.
+
+```powershell
+npm run compile:cli
+node --test test/contract/rust-rpg-*.test.js
+node scripts/verify-native-engine-gates.js rpgmv-rs
+node scripts/verify-native-rpg-replay.js
+node scripts/benchmark-native-validation.js rpgmv
+node scripts/run-benchmarks.js --profile ci --check --native-rpg
+```
+
+Windows x64, Node 24.14.0에서 `main`(`fed9878`)과 네이티브 RPG 실행을 5쌍 교대로 측정했습니다. 입력은 파일 48개, 이벤트 명령 1,200개였고 두 방식 모두 5회씩 CI 워크로드 6종을 통과했습니다. 첫 Rust 실행(전체 212.482 ms)을 포함한 중앙값입니다.
+
+| RPG Maker CI 측정값 | main | Rust |
+|---|---:|---:|
+| 파싱 | 12.346 ms | 12.944 ms |
+| 전체 | 83.139 ms | 70.755 ms |
+| 최대 RSS | 57.211 MiB | 57.469 MiB |
+
+이 환경에서 전체 실행 시간은 14.9% 줄었으며, 파싱은 0.598 ms, 최대 RSS는 0.258 MiB 증가했습니다. 계획의 전체 시간 기준(332.368 ms)과 메모리 상한(59.25 MiB)을 충족했습니다.
+
+`npm run verify`와 `npm run test:order`는 각각 524개를 통과했습니다. Windows Electron 연동, Rust 워크스페이스 테스트 31개, rustfmt와 Clippy 경고 검사도 통과했습니다. Rust 공급망 검사는 외부 크레이트 205개의 라이선스를 확인했습니다.

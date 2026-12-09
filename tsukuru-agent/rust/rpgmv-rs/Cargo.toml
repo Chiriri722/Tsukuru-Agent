@@ -1,0 +1,28 @@
+[package]
+name = "rpgmv-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "RPG Maker MV and MZ translation, validation, review and recovery"
+
+[dependencies]
+adler2 = "2"
+container-rs = { path = "../container-rs" }
+core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
+tyrano-validation-rs = { path = "../tyrano-validation-rs" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+csv = "1"
+encoding_rs = "0.8"
+flate2 = "1"
+oxc_allocator = "=0.158.0"
+oxc_ast = "=0.158.0"
+oxc_parser = "=0.158.0"
+oxc_span = "=0.158.0"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+saphyr-parser = "0.4.1"
+tempfile = "3"
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }

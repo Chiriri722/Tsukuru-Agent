@@ -4,11 +4,34 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { loadRustAddon } = require('./load-rust-addon.js');
-const { createGDevelopFixture, createTyranoFixture, createWolfFixture } = require('./run-benchmarks.js');
+const { buildRustAddon, loadRustAddon } = require('./load-rust-addon.js');
+const { createGDevelopFixture, createTyranoFixture, createWolfFixture, createNativeRpgBenchmarkEngine, runWorker } = require('./run-benchmarks.js');
 
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+async function measureRpg(runtime, addonPath) {
+  const native = runtime === 'rust' ? createNativeRpgBenchmarkEngine(addonPath ?? buildRustAddon('engine-napi-rs')) : null;
+  let report;
+  let files;
+  const engine = {
+    inspectRpgProject(root, manifest) {
+      report = native ? native.inspectRpgProject(root, manifest)
+        : require('../.build/app/src/core/validation/engines/rpg.js').inspectRpgProject(root, manifest);
+      return report;
+    },
+    snapshotDirectory(root) {
+      files = native ? native.snapshotDirectory(root)
+        : require('../.build/app/src/core/validation/fileMap.js').snapshotDirectory(root);
+      return files;
+    },
+  };
+  const run = await runWorker('rpgmv', 'ci', engine);
+  return {
+    report, files, entries: run.metrics.textEntries, parseMs: run.stageTimingsMs.parsing,
+    workflowMs: run.elapsedMs, maxRssMiB: run.peakRssBytes / 1024 ** 2,
+  };
 }
 
 function measureGdevelop(engine, addon, root) {
@@ -75,8 +98,10 @@ function measure(engine, runtime) {
   }
 }
 
-function worker(engine, runtime) {
-  const run = spawnSync(process.execPath, [__filename, engine, runtime], {
+function worker(engine, runtime, addonPath) {
+  const args = [__filename, engine, runtime];
+  if (addonPath && runtime === 'rust') args.push(addonPath);
+  const run = spawnSync(process.execPath, args, {
     encoding: 'utf8', windowsHide: true, timeout: 120000,
   });
   if (run.status !== 0) throw new Error(run.stderr || String(run.error || run.status));
@@ -89,11 +114,12 @@ function median(runs, field) {
 }
 
 function compare(engine) {
+  const addonPath = engine === 'rpgmv' ? buildRustAddon('engine-napi-rs') : null;
   const runs = { rust: [], node: [] };
   for (let round = 0; round < 5; round++) {
     const pair = {};
     for (const runtime of round % 2 ? ['rust', 'node'] : ['node', 'rust']) {
-      pair[runtime] = worker(engine, runtime);
+      pair[runtime] = worker(engine, runtime, addonPath);
       runs[runtime].push(pair[runtime]);
     }
     assert.equal(pair.node.report.ok, true);
@@ -108,10 +134,14 @@ function compare(engine) {
   console.log(JSON.stringify(result));
 }
 
-if (process.argv.length === 4) {
-  console.log(JSON.stringify(measure(process.argv[2], process.argv[3])));
+if (process.argv.length >= 4) {
+  if (process.argv[2] === 'rpgmv') {
+    measureRpg(process.argv[3], process.argv[4]).then(result => console.log(JSON.stringify(result)));
+  } else {
+    console.log(JSON.stringify(measure(process.argv[2], process.argv[3])));
+  }
 } else {
-  const engines = ['tyrano', 'wolf', 'gdevelop-data', 'gdevelop-ast'];
+  const engines = ['tyrano', 'wolf', 'gdevelop-data', 'gdevelop-ast', 'rpgmv'];
   const selected = process.argv[2];
   if (selected && !engines.includes(selected)) throw new Error('Unknown engine benchmark: ' + selected);
   for (const engine of selected ? [selected] : engines) compare(engine);

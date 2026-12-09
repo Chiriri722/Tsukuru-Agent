@@ -34,7 +34,7 @@ In the order `analyze` suggests.
 | `src/core/validation/engines/` | caution | 787 | 3 | 38 |
 | `src/core/container/adapters/` | caution | 705 | 1 | 30 |
 | `src/js/gdevelop/` | caution | 814 | 5 | 27 |
-| `scripts/` | blocked | 2872 | 64 | 0 |
+| `scripts/` | blocked | 3176 | 69 | 0 |
 | `src/cli/operations/` | caution | 1591 | 8 | 19 |
 | `src/core/container/` | caution | 827 | 30 | 15 |
 | `src/cli/` | caution | 1189 | 25 | 6 |

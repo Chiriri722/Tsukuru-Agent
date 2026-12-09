@@ -13,7 +13,7 @@ function cdylibFilename(libName) {
   return `lib${libName}.so`;
 }
 
-function loadRustAddon(packageName, libName = packageName.replaceAll('-', '_')) {
+function buildRustAddon(packageName, libName = packageName.replaceAll('-', '_')) {
   const build = spawnSync(
     'cargo',
     ['build', '--release', '--locked', '--manifest-path', workspaceManifest, '--target-dir', napiTargetDir,
@@ -43,7 +43,11 @@ function loadRustAddon(packageName, libName = packageName.replaceAll('-', '_')) 
       fs.rmSync(temp, { force: true });
     }
   }
-  return require(addon);
+  return addon;
 }
 
-module.exports = { loadRustAddon };
+function loadRustAddon(packageName, libName) {
+  return require(buildRustAddon(packageName, libName));
+}
+
+module.exports = { buildRustAddon, loadRustAddon };

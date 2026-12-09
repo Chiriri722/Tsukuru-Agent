@@ -13,8 +13,10 @@ default = []
 napi = ["dep:napi", "dep:napi-derive", "dep:napi-build"]
 
 [dependencies]
+rpgmv-rs = { path = "../rpgmv-rs" }
 gdevelop-rs = { path = "../gdevelop-rs" }
 core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
 tyrano-validation-rs = { path = "../tyrano-validation-rs" }
 wolf-rs = { path = "../wolf-rs" }
 napi = { version = "2", default-features = false, features = ["napi8", "serde-json"], optional = true }

@@ -9,4 +9,5 @@ members = [
     "wolf-rs",
     "engine-napi-rs",
     "gdevelop-rs",
+    "rpgmv-rs",
 ]

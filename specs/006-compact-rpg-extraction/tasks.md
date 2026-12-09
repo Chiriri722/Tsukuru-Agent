@@ -22,6 +22,7 @@
 
 - [x] T010 [US3] Document plugin identifiers and implementation-script limits in README.md and compatibility documentation.
 - [x] T011 [US3] Verify compact extraction and no-op/edit round trips for all three private copies; record anonymized evidence in verification.md.
+- [x] Verify Node/Rust bidirectional pack interoperability, immutable mapping bytes and read-only compatibility with existing Korean translation packs during Stage 09.
 
 ## Final gates
 

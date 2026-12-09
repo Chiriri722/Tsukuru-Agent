@@ -1,6 +1,12 @@
 #[cfg(feature = "napi")]
 mod gdevelop;
 #[cfg(feature = "napi")]
+mod rpg;
+#[cfg(feature = "napi")]
+mod rpg_formats;
+#[cfg(feature = "napi")]
+mod rpg_review;
+#[cfg(feature = "napi")]
 mod shared;
 #[cfg(feature = "napi")]
 mod tyrano;

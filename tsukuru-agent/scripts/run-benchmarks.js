@@ -18,12 +18,15 @@ const PROFILES = {
 function parseArgs(argv) {
   const profileIndex = argv.indexOf('--profile');
   const workerIndex = argv.indexOf('--worker');
+  const addonIndex = argv.indexOf('--rpg-addon');
   const profile = profileIndex >= 0 ? argv[profileIndex + 1] : 'smoke';
   if (!PROFILES[profile]) throw new Error(`Unknown benchmark profile: ${profile}`);
   return {
     profile,
     worker: workerIndex >= 0 ? argv[workerIndex + 1] : null,
     check: argv.includes('--check'),
+    nativeRpg: argv.includes('--native-rpg'),
+    rpgAddon: addonIndex >= 0 ? argv[addonIndex + 1] : null,
   };
 }
 
@@ -58,6 +61,19 @@ async function timed(stages, name, action) {
 
 function compiled(relative) {
   return require(path.join(ROOT, '.build', 'app', ...relative.split('/')));
+}
+
+function createNativeRpgBenchmarkEngine(addonPath) {
+  return {
+    inspectRpgProject(root, manifest) {
+      const result = JSON.parse(require(addonPath).rpgInspect(root, JSON.stringify(manifest)));
+      if (!result.ok) throw new Error(result.error.message);
+      return result.value;
+    },
+    snapshotDirectory(root) {
+      return JSON.parse(require(addonPath).snapshotDirectory(root, 20000));
+    },
+  };
 }
 
 function sha256Text(value) {
@@ -148,11 +164,13 @@ function createArchiveSource(root, config) {
   return { sourceRoot: source, textEntries: config.archiveFiles };
 }
 
-async function runEngineCase(id, root, config, stages) {
-  const { snapshotDirectory } = compiled('src/core/validator.js');
+async function runEngineCase(id, root, config, stages, rpgEngine) {
+  const { snapshotDirectory } = rpgEngine ?? compiled('src/core/validator.js');
   if (id === 'rpgmv') {
     const fixture = await timed(stages, 'fixture', () => createRpgFixture(root, config));
-    await timed(stages, 'parsing', () => compiled('src/core/validation/engines/rpg.js').inspectRpgProject(fixture.sourceRoot, { entries: [] }));
+    const report = await timed(stages, 'parsing', () =>
+      (rpgEngine ?? compiled('src/core/validation/engines/rpg.js')).inspectRpgProject(fixture.sourceRoot, { entries: [] }));
+    if (!report.ok || report.entriesChecked !== 0) throw new Error('RPG benchmark fixture failed structural validation');
     await timed(stages, 'hashing', () => snapshotDirectory(fixture.sourceRoot));
     return fixture;
   }
@@ -192,13 +210,13 @@ async function runEngineCase(id, root, config, stages) {
   return fixture;
 }
 
-async function runWorker(id, profile) {
+async function runWorker(id, profile, rpgEngine) {
   if (!CASE_IDS.includes(id)) throw new Error(`Unknown benchmark case: ${id}`);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `tsukuru-benchmark-${id}-`));
   const stages = { fixture: 0, hashing: 0, packing: 0, parsing: 0 };
   const started = performance.now();
   try {
-    const fixture = await runEngineCase(id, root, PROFILES[profile], stages);
+    const fixture = await runEngineCase(id, root, PROFILES[profile], stages, rpgEngine);
     const source = directoryMetrics(fixture.sourceRoot);
     const temp = directoryMetrics(root);
     const maxRss = Number(process.resourceUsage().maxRSS) * 1024;
@@ -233,12 +251,17 @@ function checkRegression(report) {
 
 async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
+  const addon = args.rpgAddon || (args.nativeRpg && (!args.worker || args.worker === 'rpgmv')
+    ? require('./load-rust-addon.js').buildRustAddon('engine-napi-rs') : null);
   if (args.worker) {
-    process.stdout.write(`${JSON.stringify(await runWorker(args.worker, args.profile))}\n`);
+    const engine = args.worker === 'rpgmv' && addon ? createNativeRpgBenchmarkEngine(addon) : undefined;
+    process.stdout.write(`${JSON.stringify(await runWorker(args.worker, args.profile, engine))}\n`);
     return;
   }
   const cases = CASE_IDS.map((id) => {
-    const result = spawnSync(process.execPath, [__filename, '--worker', id, '--profile', args.profile], {
+    const workerArgs = [__filename, '--worker', id, '--profile', args.profile];
+    if (id === 'rpgmv' && addon) workerArgs.push('--rpg-addon', addon);
+    const result = spawnSync(process.execPath, workerArgs, {
       cwd: ROOT,
       encoding: 'utf8',
       shell: false,
@@ -266,4 +289,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createGDevelopFixture, createTyranoFixture, createWolfFixture };
+module.exports = { createGDevelopFixture, createTyranoFixture, createWolfFixture, createNativeRpgBenchmarkEngine, runWorker };

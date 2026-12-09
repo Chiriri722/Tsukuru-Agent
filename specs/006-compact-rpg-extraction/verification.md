@@ -109,3 +109,11 @@ plugin decompilation, packaged NW archive compact mode, automatic translation,
 full Korean localization and gameplay are not claimed. C contains no Live2D;
 the Live2D evidence comes from A/B and the synthetic fixture. No real game was
 launched, so this is structural/content verification, not a save/playthrough pass.
+
+## Stage 09 native RPG compatibility
+
+The native replay runs the compact MV and ASAR/MZ suites with Rust handling the RPG service, mapping reader/writer and validation. A separate 1,000-actor contract requires identical compressed mapping bytes and pack metadata, patches a Node-created pack with Rust and a Rust-created pack with Node, reconnects each to its source, and checks the edited game data and untouched source bytes. Run `node scripts/verify-native-rpg-replay.js` and `node --test test/contract/rust-rpg-pack-parity.test.js` after compiling the CLI.
+
+An operator-provided patch corpus was checked read-only on Windows. All 20 compressed mappings (15 distinct byte streams), 24 Extract manifests, and 770 JSON backups matched the original Node reader in value and serialized key order. The directory groups include snapshots and duplicates. Counts describe files across those snapshots.
+
+The wider Unicode survey parsed 4,725 JSON documents, including 98 files in game data directories, and inflated the 20 mappings. No parsed key or string contained an unpaired UTF-16 surrogate. Another 7,517 text/CSV/TSV files had no literal surrogate escapes. File signature checks identified 515 further JSON-named and 317 text-named files as AppleDouble metadata. These sidecars are excluded from text counts. The operator selected a file-specific diagnostic and atomic abort on unpaired surrogates in new RPG data. A synthetic input exercises this exceptional path because the corpus supplied no positive example.

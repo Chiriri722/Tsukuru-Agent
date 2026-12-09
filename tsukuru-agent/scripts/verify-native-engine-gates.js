@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { rpgUnits, installOperationErrorBridge } = require('./rpg-native-gate-units');
 
 const app = path.resolve(__dirname, '..');
 const scoring = {
@@ -28,6 +29,8 @@ const gdevelop = {
   crate: 'gdevelop-rs',
   source: 'src/js/gdevelop/GDevelopCodeProfile',
   fn: 'analyzeGDevelopCodeSource',
+  capture: ['test/contract/rust-gdevelop-profile-parity.test.js',
+    '^(generated text AST decisions|translated literals preserve|invalid script,)'],
   otherExports: ['analyzeGDevelopCodeProject', 'encodeJavaScriptString', 'rewriteGDevelopCodeSource'],
   adapter: `pub fn analyze_g_develop_code_source(source: String, file: String) -> Result<serde_json::Value, String> {
     let analysis = gdevelop_rs::profile::analyze_source(&source, &file)
@@ -44,6 +47,7 @@ function run(command, args, cwd) {
 }
 
 function domainInputs(work, unit) {
+  if (unit.inputs) return unit.inputs();
   if (unit === gdevelop) return codeSourceInputs();
   if (unit === scoring) {
     const scores = [49.5, 74.49, 74.5, 89.5, 100].map(value => [{
@@ -108,59 +112,65 @@ function compiledSource(unit) {
   return path.join(app, '.build/app', unit.source + '.js');
 }
 
-function gdevelopTestCommand(work) {
+function captureTestCommand(work, unit, captureDir) {
   // The suite imports compiled CommonJS. Transpile the temporary instrumented TS under that same module URL.
-  const capture = path.join(work, 'capture-profile.cjs');
+  const capture = path.join(captureDir, 'capture-tests.cjs');
   const tsconfig = JSON.stringify(path.join(app, 'tsconfig.build.json'));
-  const source = JSON.stringify(path.join(work, gdevelop.source + '.ts'));
+  const source = JSON.stringify(path.join(work, unit.source + '.ts'));
   fs.writeFileSync(capture, `const ts = require(${JSON.stringify(require.resolve('typescript'))});
 const fs = require('node:fs');
 const config = ts.getParsedCommandLineOfConfigFile(${tsconfig}, {}, ts.sys);
 require('node:module').registerHooks({ load(url, context, next) {
-  if (url !== ${JSON.stringify(pathToFileURL(compiledSource(gdevelop)).href)}) return next(url, context);
-  process.once('exit', code => { if (code === 0) fs.writeFileSync(${JSON.stringify(path.join(work, 'profile-tests-passed'))}, 'passed'); });
+  if (url !== ${JSON.stringify(pathToFileURL(compiledSource(unit)).href)}) return next(url, context);
+  process.once('exit', code => { if (code === 0) fs.writeFileSync(${JSON.stringify(path.join(captureDir, 'tests-passed'))}, 'passed'); });
   const script = ts.transpileModule(fs.readFileSync(${source}, 'utf8'), { fileName: ${source}, compilerOptions: config.options });
   return { shortCircuit: true, format: 'commonjs', source: script.outputText };
 } });\n`);
   return ['--from-tests', '--', process.execPath, '--require', capture, '--test',
-    '--test-name-pattern=^(generated text AST decisions|translated literals preserve|invalid script,)',
-    path.join(app, 'test/contract/rust-gdevelop-profile-parity.test.js')];
+    '--test-name-pattern=' + unit.capture[1], path.join(app, unit.capture[0])];
 }
 
 function checkUnit(unit, work, loader) {
-  const dir = path.join(work, unit.crate + '-proof');
+  const proofName = (unit.id ?? unit.crate) + '-proof';
+  const dir = path.join(work, proofName);
   run('rust-anything', ['bridge', work, unit.source + '.ts', '--out', dir,
-    '--name', unit.crate + '-proof', '--allocator', 'rusty_alloc',
+    '--name', proofName, '--allocator', 'rusty_alloc',
     ...(unit.otherExports ?? []).flatMap(name => ['--keep', name])], work);
   const manifest = path.join(dir, 'Cargo.toml');
   const dep = JSON.stringify(path.join(app, 'rust', unit.crate).split(path.sep).join('/'));
   fs.appendFileSync(manifest, `\n[dependencies.${unit.crate}]\npath = ${dep}\n`);
   fs.writeFileSync(path.join(dir, 'src/port.rs'), '#![forbid(unsafe_code)]\n' + unit.adapter + '\n');
+  if (rpgUnits.includes(unit)) installOperationErrorBridge(dir, unit.fn);
   run('cargo', ['fmt', '--manifest-path', manifest], work);
 
   const inputs = path.join(dir, 'domain.jsonl');
   fs.writeFileSync(inputs, domainInputs(work, unit).map(args => JSON.stringify({ fn: unit.fn, args })).join('\n') + '\n');
   run('rust-anything', ['record', dir, '--module', compiledSource(unit), '--inputs', inputs, '--messages',
-    ...(unit === gdevelop ? gdevelopTestCommand(work) : [])], work);
-  if (unit === gdevelop) {
-    assert.ok(fs.existsSync(path.join(work, 'profile-tests-passed')), 'GDevelop capture tests did not pass');
-    assert.ok(fs.readFileSync(path.join(dir, 'test-inputs.jsonl'), 'utf8').trim(), 'No calls captured from GDevelop tests');
-    pinUnpairedLiteralDecision(dir);
+    ...(unit.capture ? captureTestCommand(work, unit, dir) : [])], work);
+  if (unit.capture) {
+    assert.ok(fs.existsSync(path.join(dir, 'tests-passed')), `${unit.fn} capture tests did not pass`);
+    assert.ok(fs.readFileSync(path.join(dir, 'test-inputs.jsonl'), 'utf8').trim(), `No test calls captured for ${unit.fn}`);
   }
+  if (unit === gdevelop) pinUnpairedLiteralDecision(dir);
   run('rust-anything', ['build', dir], work);
   run('rust-anything', ['diff', dir], work);
   run('rust-anything', ['fuzz', dir, loader, '--seed', '60607'], work);
+  if (rpgUnits.includes(unit)) {
+    const generator = 'rpg-native-gate-units.js';
+    fs.copyFileSync(path.join(__dirname, generator), path.join(work, generator));
+    run('rust-anything', ['fuzz', dir, loader, '--generator', 'node ' + generator + ' ' + unit.id, '--seed', '90901'], work);
+  }
   run('rust-anything', ['gate', dir, loader, '--held-out-seed', '60701',
     ...(unit === gdevelop ? ['--accept-known-diffs', '1'] : [])], work);
 }
 
 function main() {
-  const allUnits = [scoring, wolf, gdevelop];
+  const allUnits = [scoring, wolf, gdevelop, ...rpgUnits];
   const requested = process.argv.slice(2);
   for (const name of requested) {
-    if (!allUnits.some(unit => unit.crate === name)) throw new Error(`Unknown proof crate: ${name}`);
+    if (!allUnits.some(unit => unit.crate === name || unit.id === name)) throw new Error(`Unknown proof crate: ${name}`);
   }
-  const units = requested.length ? allUnits.filter(unit => requested.includes(unit.crate)) : allUnits;
+  const units = requested.length ? allUnits.filter(unit => requested.includes(unit.crate) || requested.includes(unit.id)) : allUnits;
   for (const unit of units) {
     if (!fs.existsSync(compiledSource(unit))) throw new Error('Run npm run compile:cli before the native engine gates.');
   }

@@ -11,7 +11,7 @@ Every crate selected for the Rust CLI workspace must satisfy `GPL-3.0-only` lice
 | `@msgpack/msgpack` | D8 | Wolf + CLI patcher | `rmp-serde` + `flate2` | MIT / Apache-2.0 | PR-07 |
 | `acorn` | D20+ | GDevelop + RPG validation | `oxc_parser` + `oxc_ast` + `oxc_span` | MIT | PR-08 / PR-09 |
 | `adm-zip` | D9 | NW.js container | `zip` + `flate2` | MIT / Apache-2.0 | PR-05 |
-| `encoding-japanese` | D13 | RPG extract CSV | `encoding_rs` + `chardetng` | MIT / Apache-2.0 | PR-09 |
+| `encoding-japanese` | D13 | RPG extract CSV | Legacy detection order with `encoding_rs` | MIT / Apache-2.0 | PR-09 |
 | `fast-csv` | D14 | RPG extract CSV | `csv` | MIT / Unlicense | PR-09 |
 | `fast-glob` | GUI | GUI projectConvert | Keep in Electron GUI (`ignore` + `globset` if ported later) | MIT / Unlicense | Milestone 2 |
 | `fs-extra` | D7 | Shared FS | `std::fs` + `walkdir` + Windows reparse checks | MIT / Unlicense | PR-04 |
