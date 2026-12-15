@@ -4,7 +4,7 @@ use core_policy_rs::path_safety::{
 };
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub use core_runtime_rs::rpg_translation_pack::sha256_file_stream as sha256_file;
 
@@ -29,7 +29,10 @@ pub fn walk_container_files(root: &Path, limit: usize) -> Result<Vec<String>, St
             let path = entry.path();
             let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
             if is_symlink_or_reparse(&meta) {
-                return Err(format!("심볼릭 링크/정션은 지원하지 않습니다: {}", path.display()));
+                return Err(format!(
+                    "심볼릭 링크/정션은 지원하지 않습니다: {}",
+                    path.display()
+                ));
             }
             let name = entry.file_name().to_string_lossy().into_owned();
             let child_rel = if relative.is_empty() {
@@ -125,6 +128,16 @@ pub fn copy_tree_without_links(
     target_path: &Path,
     options: CopyTreeOptions,
 ) -> Result<(), String> {
+    copy_tree_filtered(source_path, target_path, options, &[], false)
+}
+
+pub fn copy_tree_filtered(
+    source_path: &Path,
+    target_path: &Path,
+    options: CopyTreeOptions,
+    excluded: &[PathBuf],
+    preserve_timestamps: bool,
+) -> Result<(), String> {
     assert_no_symbolic_links(source_path)?;
     if is_within_path(source_path, target_path)
         || is_within_path(target_path, source_path)
@@ -134,13 +147,22 @@ pub fn copy_tree_without_links(
     {
         return Err("복사 대상 경로가 원본과 겹치거나 링크입니다".to_string());
     }
-    fn copy_node(source: &Path, target: &Path, options: CopyTreeOptions) -> Result<(), String> {
+    fn copy_node(
+        source: &Path,
+        target: &Path,
+        options: CopyTreeOptions,
+        excluded: &[PathBuf],
+        preserve_timestamps: bool,
+    ) -> Result<(), String> {
         let stat = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
         if is_symlink_or_reparse(&stat) || (!stat.is_dir() && !stat.is_file()) {
             return Err(format!(
                 "복사 원본은 링크가 아닌 일반 파일/디렉터리여야 합니다: {}",
                 source.display()
             ));
+        }
+        if excluded.iter().any(|path| is_within_path(path, source)) {
+            return Ok(());
         }
         let existing = match fs::symlink_metadata(target) {
             Ok(m) => Some(m),
@@ -162,7 +184,13 @@ pub fn copy_tree_without_links(
             fs::create_dir_all(target).map_err(|e| e.to_string())?;
             for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
                 let entry = entry.map_err(|e| e.to_string())?;
-                copy_node(&entry.path(), &target.join(entry.file_name()), options)?;
+                copy_node(
+                    &entry.path(),
+                    &target.join(entry.file_name()),
+                    options,
+                    excluded,
+                    preserve_timestamps,
+                )?;
             }
         } else {
             if existing.is_some() && !options.force {
@@ -180,10 +208,26 @@ pub fn copy_tree_without_links(
             if existing.is_some() {
                 fs::remove_file(target).map_err(|e| e.to_string())?;
             }
-            fs::copy(source, target).map_err(|e| e.to_string())?;
+            if preserve_timestamps {
+                let mut input = fs::File::open(source).map_err(|e| e.to_string())?;
+                let mut output = fs::File::create_new(target).map_err(|e| e.to_string())?;
+                io::copy(&mut input, &mut output).map_err(|e| e.to_string())?;
+                let times = fs::FileTimes::new()
+                    .set_accessed(stat.accessed().map_err(|e| e.to_string())?)
+                    .set_modified(stat.modified().map_err(|e| e.to_string())?);
+                output.set_times(times).map_err(|e| e.to_string())?;
+            } else {
+                fs::copy(source, target).map_err(|e| e.to_string())?;
+            }
             let _ = fs::set_permissions(target, stat.permissions());
         }
         Ok(())
     }
-    copy_node(source_path, target_path, options)
+    copy_node(
+        source_path,
+        target_path,
+        options,
+        excluded,
+        preserve_timestamps,
+    )
 }

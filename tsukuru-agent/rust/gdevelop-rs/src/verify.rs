@@ -4,10 +4,10 @@ use core_policy_rs::{
     types::{error_codes, OperationError},
 };
 use serde_json::{json, Value};
-use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tyrano_validation_rs::shared::calculate_verification_score;
+use tyrano_validation_rs::shared::presentation::{human_summary, issue_message, ProtectedMetric};
 
 fn project_root(detected: &Value) -> Result<PathBuf, OperationError> {
     let container = &detected["container"];
@@ -82,75 +82,6 @@ fn validate_project(root: &Path) -> Value {
     }
 }
 
-fn display<'a>(value: &'a Value, default: &'a str) -> Cow<'a, str> {
-    match value {
-        Value::Null => Cow::Borrowed(default),
-        Value::String(text) => Cow::Borrowed(text),
-        _ => Cow::Owned(value.to_string()),
-    }
-}
-
-fn issue_message(issue: &Value) -> String {
-    let mut position = String::new();
-    if let Some(line) = issue["line"].as_u64().filter(|n| *n != 0) {
-        position = format!(":{line}");
-        if let Some(column) = issue["column"].as_u64().filter(|n| *n != 0) {
-            position.push_str(&format!(":{column}"));
-        }
-    }
-    format!(
-        "[{}] {}{position}: {}",
-        display(&issue["code"], "undefined"),
-        display(&issue["file"], "(project)"),
-        display(&issue["message"], "undefined")
-    )
-}
-
-fn human_summary(result: &Value) -> String {
-    let engine = &result["engine"];
-    let scores = &result["scores"];
-    if engine.is_null() || scores.is_null() {
-        return String::new();
-    }
-    let mut lines = vec![
-        format!(
-            "[Tsukuru Agent] container={} engine={} wrapper={}",
-            display(&result["container"]["type"], "unknown"),
-            display(&engine["type"], "undefined"),
-            display(&engine["wrapper"], "none")
-        ),
-        format!(
-            "[Tsukuru Agent] score={}/100 risk={}",
-            scores["total"],
-            display(&scores["risk"], "undefined")
-        ),
-        format!(
-            "[Tsukuru Agent] extraction={}% reinsert={}% protected-script-integrity={}%",
-            scores["extractionCoverage"],
-            scores["reinsertionValidity"],
-            scores["protectedScriptIntegrity"]
-        ),
-    ];
-    let runtime = &result["runtime"];
-    if !runtime.is_null() {
-        lines.push(format!(
-            "[Tsukuru Agent] runtime-risk={} fuse={} asar-integrity={} signature={}",
-            display(&runtime["risk"], "unassessed"),
-            display(
-                &runtime["fuses"]["embeddedAsarIntegrityValidation"],
-                "unknown"
-            ),
-            display(&runtime["asarIntegrity"]["status"], "unassessed"),
-            display(&runtime["signature"]["status"], "unassessed")
-        ));
-    }
-    let report = &result["validation"];
-    lines.push(format!("[Tsukuru Agent] validation=gdevelop files={} entries={} invalid={} token-errors={} encoding-warnings={}",
-        report["filesChecked"], report["entriesChecked"], report["invalidEntries"], report["tokenErrors"], report["encodingWarnings"]));
-    lines.push(String::new());
-    lines.join("\n")
-}
-
 /// Populate the engine-owned fields of a CLI result. The caller writes the
 /// returned human summary to stderr when requested.
 pub fn verify_gdevelop(
@@ -207,7 +138,7 @@ pub fn verify_gdevelop(
         });
     }
     Ok(if emit_summary {
-        human_summary(result)
+        human_summary(result, ProtectedMetric::Integrity)
     } else {
         String::new()
     })

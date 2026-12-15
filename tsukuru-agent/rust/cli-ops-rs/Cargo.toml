@@ -1,0 +1,22 @@
+[package]
+name = "cli-ops-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Native Tsukuru CLI request routing and transactional game operations"
+
+[dependencies]
+core-policy-rs = { path = "../core-policy-rs" }
+core-runtime-rs = { path = "../core-runtime-rs" }
+container-rs = { path = "../container-rs" }
+tyrano-validation-rs = { path = "../tyrano-validation-rs" }
+wolf-rs = { path = "../wolf-rs" }
+gdevelop-rs = { path = "../gdevelop-rs" }
+rpgmv-rs = { path = "../rpgmv-rs" }
+chrono = { version = "0.4", default-features = false, features = ["std", "now"] }
+rmp = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }

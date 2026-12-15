@@ -16,7 +16,7 @@ fn corrupt(message: &str, details: Value) -> OperationError {
     OperationError::new(error_codes::MAPPING_CORRUPT, message, Some(details))
 }
 
-fn inflate(path: &Path, input: &[u8]) -> Result<Vec<u8>, String> {
+pub fn inflate(path: &Path, input: &[u8]) -> Result<Vec<u8>, String> {
     let mut decoder = Decompress::new(true);
     let mut result = Vec::new();
     let mut chunk = [0u8; 32768];

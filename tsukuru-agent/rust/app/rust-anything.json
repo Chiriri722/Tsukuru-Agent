@@ -4,5 +4,16 @@
   "commands": [
     "run"
   ],
-  "units": []
+  "units": [
+    {
+      "name": "cli-ops",
+      "crate": "cli-ops-rs",
+      "path": "../cli-ops-rs",
+      "commands": [
+        "run",
+        "tsukuru-agent"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_CLI_OPS"
+    }
+  ]
 }

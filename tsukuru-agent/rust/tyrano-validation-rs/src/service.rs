@@ -195,7 +195,7 @@ fn collect_replacements(dir: &Path, entries: &[Value]) -> OpResult<Vec<SourceGro
     let mut seen = HashSet::new();
     let mut cache = HashMap::new();
     for entry in entries {
-        let entry: Entry = serde_json::from_value(entry.clone())
+        let entry = Entry::deserialize(entry)
             .map_err(|e| failure(err::MANIFEST_CORRUPT, e.to_string()))?;
         if !seen.insert(entry.id.clone()) {
             return Err(failure(
@@ -227,17 +227,19 @@ fn collect_replacements(dir: &Path, entries: &[Value]) -> OpResult<Vec<SourceGro
                 ),
             ));
         }
-        let path = safe_child(dir, &entry.extract_file, "추출 파일")?;
-        if !path.is_file() {
-            return Err(failure(
-                err::MAPPING_CORRUPT,
-                format!("Tyrano 추출 텍스트 파일이 없습니다: {}", entry.extract_file),
-            ));
-        }
-        let lines = match cache.entry(path) {
+        // Validate on each actual read. Reusing the cached lines for this exact
+        // manifest spelling never requires reopening the file or its ancestors.
+        let lines = match cache.entry(entry.extract_file) {
             std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::hash_map::Entry::Vacant(e) => {
-                let raw = fs::read(e.key()).map_err(io_error)?;
+                let path = safe_child(dir, e.key(), "추출 파일")?;
+                if !path.is_file() {
+                    return Err(failure(
+                        err::MAPPING_CORRUPT,
+                        format!("Tyrano 추출 텍스트 파일이 없습니다: {}", e.key()),
+                    ));
+                }
+                let raw = fs::read(path).map_err(io_error)?;
                 e.insert(
                     String::from_utf8_lossy(&raw)
                         .split('\n')

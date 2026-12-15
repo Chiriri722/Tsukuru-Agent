@@ -110,6 +110,16 @@ pub fn inspect_resource_preflight(
     limits: &ResourceLimits,
     options: &ResourcePreflightOptions,
 ) -> Result<ResourcePreflightReport, OperationError> {
+    inspect_resource_preflight_with_check(input_path, operation, limits, options, || Ok(()))
+}
+
+pub fn inspect_resource_preflight_with_check(
+    input_path: &Path,
+    operation: &str,
+    limits: &ResourceLimits,
+    options: &ResourcePreflightOptions,
+    check: impl Fn() -> Result<(), OperationError>,
+) -> Result<ResourcePreflightReport, OperationError> {
     let mut pending: Vec<PathBuf> = vec![resolve_lexical(input_path)];
     for extra in &options.additional_input_paths {
         pending.push(resolve_lexical(extra));
@@ -119,6 +129,7 @@ pub fn inspect_resource_preflight(
     let mut input_bytes: u64 = 0;
 
     while let Some(current) = pending.pop() {
+        check()?;
         if options.aborted {
             return Err(OperationError::new(
                 error_codes::OPERATION_CANCELLED,

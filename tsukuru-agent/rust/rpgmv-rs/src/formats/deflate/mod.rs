@@ -7,7 +7,7 @@ mod encoder;
 mod longest_match;
 mod trees;
 
-pub(super) fn compress(input: &[u8]) -> Vec<u8> {
+pub fn compress(input: &[u8]) -> Vec<u8> {
     let raw = encoder::encode(input);
     let mut framed = Vec::with_capacity(raw.len() + 6);
     // RFC 1950 header: DEFLATE with a 32 KiB window, default compression, no dictionary.

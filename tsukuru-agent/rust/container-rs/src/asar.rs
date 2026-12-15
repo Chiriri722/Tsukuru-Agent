@@ -1,3 +1,5 @@
+pub mod selected_files;
+
 use crate::archive_policy::{
     archive_entry_collision_key, assert_outside_path, assert_safe_archive_entries,
     is_unsafe_archive_entry, normalize_archive_entry,

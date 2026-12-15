@@ -127,10 +127,13 @@ fn write_workspace(
     staging: &Path,
     folder: &Path,
     payload: &mut WolfMetadata,
+    mut progress: impl FnMut(f64),
 ) -> Result<(), OperationError> {
     let mut texts: IndexMap<String, Vec<String>> = IndexMap::new();
-    let mut entries = Vec::with_capacity(payload.ext.len());
+    let total_entries = payload.ext.len();
+    let mut entries = Vec::with_capacity(total_entries);
     for (idx, entry) in payload.ext.iter_mut().enumerate() {
+        progress(50.0 + (idx as f64 / total_entries as f64) * 50.0);
         // The legacy metadata carries only the most recently seen version.
         // Each cached map, however, identifies its own text encoding.
         let ver = payload
@@ -167,6 +170,7 @@ fn write_workspace(
     for (name, lines) in texts {
         fs::write(text_dir.join(format!("{name}.txt")), lines.join("\n")).map_err(io_error)?;
     }
+    progress(0.0);
     let mut manifest = create_manifest("wolf");
     manifest["entries"] = Value::Array(entries);
     let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| io_error(e.into()))?;
@@ -182,7 +186,17 @@ pub fn extract(
     folder: &Path,
     options: &Options,
     token: Option<CancellationToken>,
+    warn: impl FnMut(&str),
+) -> Result<Value, OperationError> {
+    extract_with_progress(folder, options, token, warn, |_| {})
+}
+
+pub fn extract_with_progress(
+    folder: &Path,
+    options: &Options,
+    token: Option<CancellationToken>,
     mut warn: impl FnMut(&str),
+    mut progress: impl FnMut(f64),
 ) -> Result<Value, OperationError> {
     check_links(folder)?;
     let mut data_dir = child_data(folder);
@@ -230,10 +244,12 @@ pub fn extract(
         cache: IndexMap::new(),
         meta: Version { ver: -1 },
     };
-    for map in maps {
+    let total_maps = maps.len();
+    for (index, map) in maps.into_iter().enumerate() {
         if let Some(ref token) = token {
             throw_if_aborted(token, Some("wolf-extract"))?;
         }
+        progress((index as f64 / total_maps as f64) * 50.0);
         match fs::read(&map) {
             Ok(bytes) => {
                 let commands = parser::map(&bytes, options.ext_pattern, &mut payload.meta.ver);
@@ -254,8 +270,9 @@ pub fn extract(
             )),
         }
     }
+    progress(50.0);
     let mut tx = WorkspaceTransaction::new(&extract_dir, options.force, token)?;
-    write_workspace(&tx.staging_path, folder, &mut payload)?;
+    write_workspace(&tx.staging_path, folder, &mut payload, progress)?;
     tx.commit(vec![])?;
     Ok(
         json!({"folder":folder, "dataDir":data_dir, "extractDir":extract_dir,

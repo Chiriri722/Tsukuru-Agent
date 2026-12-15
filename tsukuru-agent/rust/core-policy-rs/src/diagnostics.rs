@@ -4,10 +4,9 @@ use regex::RegexBuilder;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProtectedPath {
@@ -161,13 +160,6 @@ pub fn assert_diagnostic_report_target(
     Ok(target)
 }
 
-struct TempFileGuard(PathBuf);
-impl Drop for TempFileGuard {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
-}
-
 pub fn write_diagnostic_report(
     report_path: &Path,
     report: &Value,
@@ -187,9 +179,6 @@ pub fn write_diagnostic_report(
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("report.json");
-    let temporary = parent.join(format!(".{base_name}.tmp-{}", Uuid::new_v4()));
-    let _guard = TempFileGuard(temporary.clone());
-
     let redacted = redact_sensitive_value(report, &options.protected_roots);
     let mut payload = serde_json::to_string_pretty(&redacted).map_err(|err| {
         OperationError::new(
@@ -200,14 +189,7 @@ pub fn write_diagnostic_report(
     })?;
     payload.push('\n');
 
-    let mut open_opts = OpenOptions::new();
-    open_opts.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        open_opts.mode(0o600);
-    }
-    let mut file = open_opts.open(&temporary).map_err(|err| {
+    let mut file = tempfile::Builder::new().prefix(&format!(".{base_name}.tmp-")).tempfile_in(parent).map_err(|err| {
         OperationError::new(
             error_codes::INTERNAL,
             format!("임시 진단 보고서를 작성할 수 없습니다: {err}"),
@@ -221,9 +203,9 @@ pub fn write_diagnostic_report(
             None,
         )
     })?;
-    drop(file);
-
-    if let Err(err) = fs::hard_link(&temporary, &target) {
+    // Windows can publish a same-directory file without requiring hard-link support.
+    if let Err(failure) = file.persist_noclobber(&target) {
+        let err = failure.error;
         if err.kind() == io::ErrorKind::AlreadyExists {
             return Err(OperationError::new(
                 error_codes::OUTPUT_CONFLICT,

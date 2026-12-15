@@ -27,7 +27,7 @@ fn io_error(e: impl std::fmt::Display) -> OperationError {
     OperationError::new(codes::INTERNAL, e.to_string(), None)
 }
 
-fn artifact(root: &Path, relative: &str) -> Result<PathBuf> {
+pub fn resolve_extract_artifact_path(root: &Path, relative: &str) -> Result<PathBuf> {
     resolve_contained_path_without_links(root, Some(relative)).map_err(|reason| {
         let prefix = match reason {
             "linked" => "추출 파일 경로에 심볼릭 링크/정션이 있습니다",
@@ -77,7 +77,7 @@ fn old_hashes(bytes: Option<&[u8]>) -> HashMap<String, String> {
 }
 
 fn read_backup(root: &Path, name: &str) -> Result<Value> {
-    let path = artifact(root, name)?;
+    let path = resolve_extract_artifact_path(root, name)?;
     if !path.exists() {
         return Err(corrupt(format!(
             "Backup 원본 파일을 찾을 수 없습니다: {name}"
@@ -167,7 +167,7 @@ fn update_hashes(
         let lines: &Vec<String> = match texts.entry(filename.to_owned()) {
             std::collections::hash_map::Entry::Occupied(item) => item.into_mut(),
             std::collections::hash_map::Entry::Vacant(item) => {
-                let path = artifact(extract, filename)?;
+                let path = resolve_extract_artifact_path(extract, filename)?;
                 if !path.is_file() {
                     return Err(corrupt(format!("추출 텍스트 파일이 없습니다: {filename}")));
                 }
@@ -276,7 +276,7 @@ pub fn recover(data_dir: &Path, main: &Value, options: &Value) -> Result<Value> 
     if count == 0 {
         return Err(corrupt(".extracteddata에 복구할 manifest 항목이 없습니다"));
     }
-    let path = artifact(&extract, MANIFEST_FILE)?;
+    let path = resolve_extract_artifact_path(&extract, MANIFEST_FILE)?;
     let old = match fs::read(&path) {
         Ok(bytes) => Some(bytes),
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
@@ -337,7 +337,7 @@ pub fn recover(data_dir: &Path, main: &Value, options: &Value) -> Result<Value> 
 }
 
 pub fn recover_workspace(data_dir: &Path, options: &Value) -> Result<Value> {
-    let path = artifact(data_dir, ".extracteddata")?;
+    let path = resolve_extract_artifact_path(data_dir, ".extracteddata")?;
     let mapping = crate::formats::read_mapping_file(&path)?;
     recover(data_dir, &mapping["main"], options)
 }

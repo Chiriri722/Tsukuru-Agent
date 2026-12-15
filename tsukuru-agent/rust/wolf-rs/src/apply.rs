@@ -272,6 +272,14 @@ fn build_binary(
 
 /// Read Node or Rust extraction metadata and edit an already-staged game copy.
 pub fn apply_to_copy(source_root: &Path, copy_root: &Path) -> Result<ApplyResult, OperationError> {
+    apply_to_copy_with_progress(source_root, copy_root, &|_| Ok(()))
+}
+
+pub fn apply_to_copy_with_progress(
+    source_root: &Path,
+    copy_root: &Path,
+    progress: &dyn Fn(f64) -> Result<(), OperationError>,
+) -> Result<ApplyResult, OperationError> {
     let from = resolve_lexical(source_root);
     let to = resolve_lexical(copy_root);
     for root in [&from, &to] {
@@ -318,7 +326,7 @@ pub fn apply_to_copy(source_root: &Path, copy_root: &Path) -> Result<ApplyResult
         applied: 0,
         skipped: Vec::new(),
     };
-    for entry in &metadata.ext {
+    for (index, entry) in metadata.ext.iter().enumerate() {
         let key = entry.source_file.as_str();
         let plan = match plans.entry(key) {
             indexmap::map::Entry::Occupied(slot) => slot.into_mut(),
@@ -351,6 +359,7 @@ pub fn apply_to_copy(source_root: &Path, copy_root: &Path) -> Result<ApplyResult
             }
         };
         plan_entry(plan, entry, lines, &mut result)?;
+        progress(index as f64 / metadata.ext.len() as f64 * 100.0)?;
     }
     let mut writes = Vec::new();
     for (key, plan) in plans {
@@ -360,5 +369,6 @@ pub fn apply_to_copy(source_root: &Path, copy_root: &Path) -> Result<ApplyResult
     }
     atomic_write_files(&writes)
         .map_err(|msg| OperationError::new(error_codes::INTERNAL, msg, None))?;
+    progress(0.0)?;
     Ok(result)
 }

@@ -16,7 +16,7 @@ npm run check:layer-boundaries
 npm run verify:package
 ```
 
-`npm test`는 82개 테스트 파일에서 현재 511개 검사를 실행합니다. 이 inventory 수치는 top-level `test(...)` 선언 기준이며 nested subtest는 실행 결과에서 별도로 집계됩니다. 테스트는 책임별 디렉터리로 나뉘며 `test/helpers/`에는 공유 fixture·snapshot·INV-01~06 추적표만 둡니다. `npm run test:coverage`는 같은 suite의 전체 내장 coverage를 측정하고, `npm run test:coverage:core`는 안정화된 schema/path/transaction 경계에 core coverage 하한선 line 70%, branch 50%, function 85%를 적용합니다. `npm run test:order`는 고정 seed로 파일 순서를 섞어 재현 가능한 순서 의존성 검사를 수행합니다. Windows CI의 `npm run test:electron`은 실제 Electron에서 sandbox preload와 양방향 IPC뿐 아니라 RPG/Wolf 추출·적용 요청, 설정 저장·닫기, 화면 전환을 추가 검증합니다.
+`npm test`는 83개 테스트 파일에서 현재 516개 검사를 실행합니다. 이 inventory 수치는 top-level `test(...)` 선언 기준이며 nested subtest는 실행 결과에서 별도로 집계됩니다. 테스트는 책임별 디렉터리로 나뉘며 `test/helpers/`에는 공유 fixture·snapshot·INV-01~06 추적표만 둡니다. `npm run test:coverage`는 같은 suite의 전체 내장 coverage를 측정하고, `npm run test:coverage:core`는 안정화된 schema/path/transaction 경계에 core coverage 하한선 line 70%, branch 50%, function 85%를 적용합니다. `npm run test:order`는 고정 seed로 파일 순서를 섞어 재현 가능한 순서 의존성 검사를 수행합니다. Windows CI의 `npm run test:electron`은 실제 Electron에서 sandbox preload와 양방향 IPC뿐 아니라 RPG/Wolf 추출·적용 요청, 설정 저장·닫기, 화면 전환을 추가 검증합니다.
 
 ## 스키마 검증 계약 스니펫
 
@@ -109,6 +109,7 @@ npm run verify:package
 - `test/contract/rust-gdevelop-profile-parity.test.js` — AST 후보, UTF-16 범위, 파일 단위 진단과 보호 경로 검사
 - `test/contract/rust-gdevelop-service-parity.test.js` — GDevelop 추출·복사본 적용·매핑과 오류 시 출력 보존 검사
 - `test/contract/rust-gdevelop-verify-parity.test.js` — 검증 점수·진단과 ASAR 및 NW.js 패키지 4종 왕복 검사
+- `test/contract/rust-native-cli.test.js` — Node 없는 Rust CLI 5개 작업, 오류·원복 스위치, 검토 보고서 보호, ASAR·NW.js 재연결, Wolf·Tyrano CP932 보존
 - `test/contract/rust-rpg-apply.test.js` — 번역 적용 결과, CSV·플러그인 출력 바이트와 취소 시 롤백
 - `test/contract/rust-rpg-extract.test.js` — MV/MZ 추출 옵션, 백업과 압축 매핑의 Node 대조
 - `test/contract/rust-rpg-formats.test.js` — 레거시 매핑·CSV 인코딩·YAML·암호화 에셋의 바이트 호환성

@@ -1,5 +1,62 @@
 # Tsukuru Agent Rust 이식 인계
 
+## 10단계 · 독립 실행형 CLI
+
+현재 [Rust 실행 파일](app/src/main.rs)은 [cli-ops-rs](cli-ops-rs/src/run.rs)에서 `extract`, `patch`, `apply`, `verify`, `recover`를 기본 처리합니다. 아래 06~09단계의 Node 폴백 수치는 당시 측정 기록입니다. 기존 npm 실행 명령과 Electron 작업자, 배포 ZIP의 전환은 11단계 범위입니다.
+
+앱 디렉터리 `tsukuru-agent`에서 다음과 같이 빌드하고 실행합니다. 요청 파일 대신 `--request -`를 사용하면 표준 입력에서 JSON을 읽습니다.
+
+```powershell
+cargo build --release --locked --manifest-path rust/Cargo.toml -p tsukuru-agent
+./rust/target/release/tsukuru-agent.exe run --request request.json
+```
+
+일반 실행에는 Node가 필요 없습니다. 표준 출력에는 결과 JSON 하나를 쓰고 진행 이벤트는 표준 오류로 보냅니다. Windows의 선택 기능인 `launchProbe`는 격리된 실행과 하위 프로세스 정리를 위해 기존 Windows PowerShell 작업 관리 스크립트를 사용합니다.
+
+로컬 비교 시 `npm run compile:cli`로 기존 실행 파일을 준비하고 Node를 PATH에 둡니다. `RUST_ANYTHING_UNIT_CLI_OPS=original`은 전체 CLI를, `RUST_ANYTHING_UNIT_VERIFY=original`처럼 작업 이름을 쓴 변수는 그 작업만 기존 구현으로 보냅니다. 개별 이름은 `VERIFY`, `EXTRACT`, `PATCH`, `APPLY`, `RECOVER`입니다. 변수를 제거하면 Rust로 돌아옵니다. `RUST_ANYTHING_FALLBACK_LOG`에 빈 로그 경로를 주면 기존 구현을 호출할 때마다 인자가 한 줄 추가됩니다.
+
+[PORT_MAP](PORT_MAP.md)의 Whole app 표는 `rust-anything app wire`로 생성한 CLI 연결을 표시합니다. 첫 줄의 개수는 함수별 bridge 등록만 집계하므로 직접 작성한 Rust 크레이트와 앱 전환의 검증에는 `app replay` 결과를 사용합니다. 이전 단계의 `scripts/verify-native-rpg-replay.js`는 별도로 Node 호스트를 명시해 N-API 비교를 유지합니다.
+
+`cli-ops-rs`는 여러 크레이트를 조합하는 직접 작성한 CLI입니다. 함수별 bridge의 `port.rs`가 없어 `app wire --skip-gate --no-check`로 라우팅을 생성한 후 빌드, 계약 검사, 앱 재생 및 드리프트 검사를 별도로 실행했습니다.
+
+NW.js는 재포장 후 엔진, 파일 목록, 번역된 내용과 보호 스크립트를 검증합니다. Rust와 Node의 ZIP 인코더는 플래그, 속성 및 압축 결과가 달라 ZIP 전체 바이트는 달라질 수 있습니다.
+
+Wolf v2와 TyranoScript의 CP932 표본은 일본어 번역의 출력 바이트를 직접 비교하고, 표현할 수 없는 한글은 `E_ENCODING_UNREPRESENTABLE`로 거부하면서 이전 출력을 보존하는지 확인합니다. Wolf는 패치 후 매니페스트의 번역 해시와 원문 바이트가 달라지면 기존 Node와 동일하게 `WOLF_SOURCE_HASH_MISMATCH`를 보고합니다. 이 경우 적용본의 CP932 바이트가 정확해도 작업본 검증이 실패할 수 있습니다.
+
+### 재현
+
+```powershell
+cargo test --workspace --locked --manifest-path rust/app/Cargo.toml
+npm run verify
+npm run test:order
+npm run benchmark:check
+rust-anything app replay . --build rust/target/release/tsukuru-agent.exe --json
+rust-anything app drift . --build rust/target/release/tsukuru-agent.exe --json
+rust-anything map . --check
+node scripts/benchmark-native-cli.js
+```
+
+마지막 명령은 Windows에서 로컬 `main`의 소스를 임시 디렉터리에 풀고 현재 의존성 잠금 파일과 일치하는지 확인한 뒤 Node CLI를 빌드합니다. 각 입력에 대해 두 구현을 새 프로세스로 번갈아 5회씩 실행합니다. 작업별 시간과 메모리는 Windows 프로세스 생성·종료 시각과 최대 작업 집합을 기준으로 측정합니다. 성능 비교 전후에 원본 해시, 결과 JSON의 고정 필드, 산출물과 폴백 로그를 확인합니다.
+
+### Windows 측정 결과
+
+로컬 `main`의 `fed9878`과 비교했습니다. 시간은 중앙값이며 메모리는 각 프로세스의 최대 작업 집합을 5회 측정한 중앙값입니다. MB는 1,000,000바이트입니다.
+
+| 입력과 작업 | Node ms | Rust ms | 시간 단축 | Node MB | Rust MB | 메모리 감소 |
+|---|---:|---:|---:|---:|---:|---:|
+| RPG Maker MV 검증 | 1345.9 | 277.6 | 79.4% | 93.7 | 30.6 | 67.4% |
+| Wolf 검증 | 657.7 | 49.6 | 92.5% | 79.5 | 9.8 | 87.7% |
+| TyranoScript 검증 | 2151.4 | 559.0 | 74.0% | 110.6 | 36.5 | 67.0% |
+| GDevelop 추출 | 562.1 | 56.9 | 89.9% | 80.2 | 13.6 | 83.0% |
+| ASAR 적용 | 3936.2 | 1728.9 | 56.1% | 115.2 | 14.8 | 87.1% |
+| NW.js 적용 | 5128.3 | 1954.9 | 61.9% | 167.6 | 10.7 | 93.6% |
+
+모든 Rust 실행의 최대 작업 집합은 40 MB 미만이었습니다. `rust-anything` 5.2.0에서 기존 기록 58건은 Node와 Rust 모두 일치했고 기본 실행의 폴백과 건너뛴 사례는 0건이었습니다. 기존 기록은 별도 사례 목록이 없는 구형 형식으로 일부 출력 줄에 와일드카드를 허용합니다. 별도 CLI 계약 검사에서 PATH에 Node가 없는 환경과 작업별 전환, 보고서 내용, 오류 JSON, 재포장한 파일을 직접 확인했습니다.
+
+Windows 격리 콘솔에서 Wolf 복사가 진행되는 동안 `CTRL_C_EVENT`를 전달했습니다. `E_OPERATION_CANCELLED` 결과 하나를 반환했고 원본 파일 1,204개와 기존 출력의 해시가 그대로였으며 임시 폴더가 남지 않았습니다.
+
+설치된 Electron과 합성 ASAR를 사용한 `launchProbe`는 `exited-ok`로 종료했습니다. 격리된 프로필 확인, 하위 프로세스 종료, 임시 폴더 제거까지 확인했고 최종 ASAR에는 프로브 스크립트가 남지 않았습니다.
+
 ## 06·07단계
 
 출발점은 로컬 `feat/rust-migration-phase0`의 `39d2f07`입니다. [TyranoScript와 공유 검증기](tyrano-validation-rs/src/lib.rs), [Wolf RPG](wolf-rs/src/lib.rs)는 Rust 라이브러리이며 [Node 어댑터](engine-napi-rs/src/lib.rs)를 통해 기존 TypeScript 구현과 직접 비교할 수 있습니다. 운영 CLI 라우팅 전환은 10단계에 예정되어 있습니다.

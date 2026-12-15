@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 
-use clap::{Arg, ArgAction, Command, value_parser};
+use clap::{value_parser, Arg, Command};
 
 /// The command `units::dispatch` gets when argv names no subcommand.
 pub const ROOT: &str = "tsukuru-agent";
@@ -13,8 +13,7 @@ fn rest() -> Arg {
         .value_parser(value_parser!(OsString))
 }
 
-/// Routes argv to a command. Anything this parser rejects runs the original, so it never
-/// has to match every way the original accepts its arguments.
+/// Route the command only. The native entrypoint owns request syntax and error JSON.
 pub fn command() -> Command {
     Command::new(ROOT)
         .disable_help_flag(true)
@@ -22,10 +21,5 @@ pub fn command() -> Command {
         .disable_help_subcommand(true)
         .args_conflicts_with_subcommands(true)
         .arg(rest())
-        .subcommand(
-            Command::new("run")
-                .disable_help_flag(true)
-                .arg(Arg::new("request").long("request").action(ArgAction::Count))
-                .arg(rest()),
-        )
+        .subcommand(Command::new("run").disable_help_flag(true).arg(rest()))
 }

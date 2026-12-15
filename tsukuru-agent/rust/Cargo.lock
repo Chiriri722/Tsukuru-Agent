@@ -209,6 +209,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "cli-ops-rs"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "container-rs",
+ "core-policy-rs",
+ "core-runtime-rs",
+ "gdevelop-rs",
+ "rmp",
+ "rpgmv-rs",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tyrano-validation-rs",
+ "uuid",
+ "wolf-rs",
+]
+
+[[package]]
 name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -277,6 +297,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "uuid",
  "windows-sys",
 ]
@@ -1687,9 +1708,10 @@ name = "tsukuru-agent"
 version = "0.1.0"
 dependencies = [
  "clap",
- "container-rs",
- "core-policy-rs",
- "core-runtime-rs",
+ "cli-ops-rs",
+ "libc",
+ "tempfile",
+ "windows-sys",
 ]
 
 [[package]]

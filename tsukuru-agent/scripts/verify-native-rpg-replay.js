@@ -89,7 +89,8 @@ function main() {
     // The recorder can give each case an empty environment. Put the preload in the
     // front door's own child environment and retain its normal fallback accounting.
     fs.writeFileSync(launcher, `const { spawnSync } = require('node:child_process');
-const env = { ...process.env, NODE_OPTIONS: ${JSON.stringify('--require="' + preload.replaceAll('\\', '/') + '"')} };
+const env = { ...process.env, RUST_ANYTHING_UNIT_CLI_OPS: 'original',
+  NODE_OPTIONS: ${JSON.stringify('--require="' + preload.replaceAll('\\', '/') + '"')} };
 const result = spawnSync(${JSON.stringify(path.resolve(app, bin))}, process.argv.slice(2),
   { stdio: 'inherit', windowsHide: true, env });
 if (result.error) throw result.error;

@@ -110,6 +110,12 @@ full Korean localization and gameplay are not claimed. C contains no Live2D;
 the Live2D evidence comes from A/B and the synthetic fixture. No real game was
 launched, so this is structural/content verification, not a save/playthrough pass.
 
+## Stage 10 native CLI
+
+The default Rust binary handles extraction, patching, application, verification and recovery without Node on PATH. Run `node --test test/contract/rust-native-cli.test.js` after compiling the original CLI. The test reconnects an edited compact MZ pack to its ASAR, checks the translated actor and original archive bytes, and covers per-operation switches and private review data. The Rust integration tests in `rust/app/tests/extraction_progress.rs` verify that compact regeneration and application share one progress sequence.
+
+The release replay matched all 58 existing cases without invoking Node. The separate drift check matched both implementations after the original CLI build was available. Run drift after compilation has finished because the build script replaces `.build`. The [Stage 10 handoff](../../tsukuru-agent/rust/HANDOFF.md) records Windows cancellation, the comparison with main, and the limits of the older recording format.
+
 ## Stage 09 native RPG compatibility
 
 The native replay runs the compact MV and ASAR/MZ suites with Rust handling the RPG service, mapping reader/writer and validation. A separate 1,000-actor contract requires identical compressed mapping bytes and pack metadata, patches a Node-created pack with Rust and a Rust-created pack with Node, reconnects each to its source, and checks the edited game data and untouched source bytes. Run `node scripts/verify-native-rpg-replay.js` and `node --test test/contract/rust-rpg-pack-parity.test.js` after compiling the CLI.

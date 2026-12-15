@@ -5,7 +5,7 @@ use crate::asar::{
 use crate::directory::{assert_directory_extractable, extract_directory, pack_directory};
 use crate::file_system_policy::{assert_no_symbolic_links, is_directory, prepare_empty_directory};
 use crate::inspect::inspect_container;
-use crate::nwjs::{assert_nw_extractable, extract_nw, pack_nw};
+use crate::nwjs::{assert_nw_extractable, extract_nw_filtered, pack_nw};
 use crate::types::{ContainerInfo, ContainerLimits};
 use core_policy_rs::path_safety::{find_linked_path_component, resolve_lexical};
 use core_runtime_rs::atomic::remove_path_best_effort;
@@ -33,6 +33,14 @@ fn container_output_artifacts(info: &ContainerInfo, output: &Path) -> Vec<PathBu
 }
 
 pub fn extract_container(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String> {
+    extract_with_nw_filter(info, staging_dir, &|_| true)
+}
+
+pub fn extract_with_nw_filter(
+    info: &ContainerInfo,
+    staging_dir: &Path,
+    include: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
     assert_outside_path(Path::new(&info.root_path), staging_dir, "staging")?;
     assert_no_linked_path_components(staging_dir, "staging")?;
     match info.container_type.as_str() {
@@ -44,7 +52,7 @@ pub fn extract_container(info: &ContainerInfo, staging_dir: &Path) -> Result<(),
     prepare_empty_directory(staging_dir)?;
     let res = match info.container_type.as_str() {
         "electron-asar" => extract_asar(info, staging_dir),
-        "nwjs-package" => extract_nw(info, staging_dir),
+        "nwjs-package" => extract_nw_filtered(info, staging_dir, include),
         "directory" => extract_directory(info, staging_dir),
         other => Err(format!("지원하지 않는 컨테이너입니다: {other}")),
     };

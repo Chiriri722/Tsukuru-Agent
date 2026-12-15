@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 use zip::write::SimpleFileOptions;
@@ -26,7 +26,7 @@ const MAX_SAFE_JS_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// Bounded read/seek view over `[start .. start + len)` of a file (for PE-appended ZIPs).
 struct FileSliceReader {
-    file: File,
+    file: BufReader<File>,
     start: u64,
     len: u64,
     pos: u64,
@@ -41,7 +41,7 @@ impl FileSliceReader {
         }
         file.seek(SeekFrom::Start(start)).map_err(|e| e.to_string())?;
         Ok(Self {
-            file,
+            file: BufReader::with_capacity(128 * 1024, file),
             start,
             len: total - start,
             pos: 0,
@@ -76,7 +76,13 @@ impl Seek for FileSliceReader {
             ));
         }
         let next_pos = (target as u64).min(self.len);
-        self.file.seek(SeekFrom::Start(self.start + next_pos))?;
+        // Central-directory reads issue many short seeks. Keep those inside
+        // the buffer without losing the offset of a PE-appended archive.
+        if let Ok(offset) = i64::try_from(i128::from(next_pos) - i128::from(self.pos)) {
+            self.file.seek_relative(offset)?;
+        } else {
+            self.file.seek(SeekFrom::Start(self.start + next_pos))?;
+        }
         self.pos = next_pos;
         Ok(self.pos)
     }
@@ -636,6 +642,16 @@ pub fn assert_nw_extractable(info: &ContainerInfo) -> Result<(), String> {
 }
 
 pub fn extract_nw(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String> {
+    extract_nw_filtered(info, staging_dir, &|_| true)
+}
+
+/// All ZIP members still pass metadata, size and CRC checks. A protected-file
+/// comparison only needs to materialize the members it will actually compare.
+pub(crate) fn extract_nw_filtered(
+    info: &ContainerInfo,
+    staging_dir: &Path,
+    include: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
     let (Some(pkg_str), Some(archive)) = (&info.package_path, &info.archive) else {
         return Err("유효한 package.nw 경로가 없습니다".to_string());
     };
@@ -664,6 +680,9 @@ pub fn extract_nw(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String
             let stat = fs::symlink_metadata(&source).map_err(|e| e.to_string())?;
             if is_symlink_or_reparse(&stat) || !stat.is_file() {
                 return Err(format!("directory package.nw 파일이 변경되었습니다: {entry}"));
+            }
+            if !include(entry) {
+                continue;
             }
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -706,18 +725,23 @@ pub fn extract_nw(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String
             return Err(format!("안전하지 않은 package.nw 출력 경로입니다: {entry}"));
         }
         if zip_entry.is_dir() {
-            fs::create_dir_all(&target).map_err(|e| e.to_string())?;
+            if include(&entry) {
+                fs::create_dir_all(&target).map_err(|e| e.to_string())?;
+            }
             continue;
         }
         let expected_size = zip_entry.size();
         if expected_size > effective.max_file_bytes {
             return Err(format!("package.nw 개별 파일 크기 제한 초과: {entry}"));
         }
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let out_file = File::create(&target).map_err(|e| e.to_string())?;
-        let mut writer = BufWriter::new(out_file);
+        let mut writer = if include(&entry) {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            Some(BufWriter::new(File::create(&target).map_err(|e| e.to_string())?))
+        } else {
+            None
+        };
         let mut written = 0u64;
         loop {
             let n = zip_entry.read(&mut buf).map_err(|e| e.to_string())?;
@@ -736,9 +760,13 @@ pub fn extract_nw(info: &ContainerInfo, staging_dir: &Path) -> Result<(), String
             if total_written > effective.max_bytes {
                 return Err(format!("package.nw 해제 크기 제한 초과: {pkg_str}"));
             }
-            writer.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+            if let Some(writer) = &mut writer {
+                writer.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+            }
         }
-        writer.flush().map_err(|e| e.to_string())?;
+        if let Some(mut writer) = writer {
+            writer.flush().map_err(|e| e.to_string())?;
+        }
         if written != expected_size {
             return Err(format!("package.nw 파일 크기 검증 실패: {entry}"));
         }

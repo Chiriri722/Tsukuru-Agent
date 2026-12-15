@@ -295,6 +295,16 @@ pub fn workspace(data_dir: &Path, options: &Value) -> Result<Value> {
         .ok_or_else(|| mapping("review에 필요한 원문/manifest 매핑이 유효하지 않습니다"))?;
     let manifest = read_extract_manifest(path)?;
     let (translations, _) = apply::plan_translations(&plan, false, false, None)?;
+    from_plan(&plan, &manifest, &translations, options)
+}
+
+/// Build a bounded report from the exact plan used for verification.
+pub fn from_plan(
+    plan: &apply::ApplyPlan,
+    manifest: &Value,
+    translations: &[apply::Translation],
+    options: &Value,
+) -> Result<Value> {
     let buckets = plan
         .buckets
         .iter()
@@ -304,12 +314,12 @@ pub fn workspace(data_dir: &Path, options: &Value) -> Result<Value> {
         .iter()
         .map(|t| json!({"entryId":t.entry_id,"source":t.source}))
         .collect::<Vec<_>>();
-    let result = build_parts(&buckets, &plan.backups, &manifest, &sources, options)?;
+    let result = build_parts(&buckets, &plan.backups, manifest, &sources, options)?;
     assert_size(&result)?;
     Ok(result)
 }
 
-fn report_target(data_dir: &Path, request: &Value) -> Result<std::path::PathBuf> {
+pub fn report_target(data_dir: &Path, request: &Value) -> Result<std::path::PathBuf> {
     use core_policy_rs::{
         diagnostics::assert_diagnostic_report_target,
         path_safety::{find_linked_path_component, relative_path, resolve_lexical},
@@ -352,26 +362,36 @@ fn report_target(data_dir: &Path, request: &Value) -> Result<std::path::PathBuf>
 /// Publish a requested private review after structural validation succeeded.
 /// Return only artifact and count fields suitable for the public CLI response.
 pub fn publish(data_dir: &Path, request: &Value, validation: &Value) -> Result<Value> {
-    use core_policy_rs::{
-        contracts::{validate_contract, ContractKind},
-        diagnostics::{write_diagnostic_report, DiagnosticReportOptions},
-    };
-    let target = report_target(data_dir, request)?;
+    report_target(data_dir, request)?;
     if validation["invalidEntries"].as_u64() != Some(0) {
         return Err(mapping(
             "review에 필요한 원문/manifest 매핑이 유효하지 않습니다",
         ));
     }
     let report = workspace(data_dir, &request["options"]["review"])?;
-    if !validate_contract(ContractKind::Review, 1, &report).ok {
+    publish_report(data_dir, request, &report, || Ok(()))
+}
+
+pub fn publish_report(
+    data_dir: &Path,
+    request: &Value,
+    report: &Value,
+    before_publication: impl FnOnce() -> Result<()>,
+) -> Result<Value> {
+    use core_policy_rs::{
+        contracts::{validate_contract, ContractKind},
+        diagnostics::{write_diagnostic_report, DiagnosticReportOptions},
+    };
+    if !validate_contract(ContractKind::Review, 1, report).ok {
         return Err(OperationError::new(
             codes::INTERNAL,
             "review 결과 계약 검증 실패",
             None,
         ));
     }
-    report_target(data_dir, request)?;
-    write_diagnostic_report(&target, &report, &DiagnosticReportOptions::default())?;
+    before_publication()?;
+    let target = report_target(data_dir, request)?;
+    write_diagnostic_report(&target, report, &DiagnosticReportOptions::default())?;
     Ok(
         json!({"artifact":target,"review":{"entries":report["entries"].as_array().map(Vec::len),"omittedEntries":report["omittedEntries"]}}),
     )

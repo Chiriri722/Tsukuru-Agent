@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "app",
+    "cli-ops-rs",
     "core-policy-rs",
     "core-runtime-rs",
     "container-rs",

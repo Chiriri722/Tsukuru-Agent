@@ -281,12 +281,19 @@ fn verified_report(entries: usize, valid: usize, files: usize, source: &str) -> 
     Ok(validation)
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum OutputMode {
+    Verify,
+    Publish,
+    ArchiveOverlay,
+}
+
 fn prepare_copy(
     project: &Path,
     output: &Path,
     force: bool,
     experimental: bool,
-    publish: bool,
+    mode: OutputMode,
 ) -> OpResult<Value> {
     let root = resolve_lexical(project);
     let output = resolve_lexical(output);
@@ -370,17 +377,31 @@ fn prepare_copy(
         )?;
     }
     let code_files = patch_code(&root, &extract, &code, snapshots, &mut cache, &mut ids)?;
-    let before = snapshot_directory(&root, 20000).map_err(internal)?;
     let mut tx = WorkspaceTransaction::new(&output, force, None)?;
-    copy_without_workspace(&root, &tx.staging_path, &extract)?;
+    // The container caller snapshots and verifies the entire package before
+    // committing. Its overlay only contains the edited files.
+    let before = if mode == OutputMode::ArchiveOverlay {
+        None
+    } else {
+        let before = snapshot_directory(&root, 20000).map_err(internal)?;
+        copy_without_workspace(&root, &tx.staging_path, &extract)?;
+        Some(before)
+    };
     let staged_data = safe_child(&tx.staging_path, relative, "출력")?;
+    if mode == OutputMode::ArchiveOverlay {
+        if let Some(parent) = staged_data.parent() {
+            fs::create_dir_all(parent).map_err(internal)?;
+        }
+    }
     atomic_write_file(&staged_data, project.render()?.as_bytes()).map_err(internal)?;
     for file in &code_files {
-        atomic_write_file(
-            &safe_child(&tx.staging_path, &file.relative, "code 출력")?,
-            file.output.as_bytes(),
-        )
-        .map_err(internal)?;
+        let target = safe_child(&tx.staging_path, &file.relative, "code 출력")?;
+        if mode == OutputMode::ArchiveOverlay {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(internal)?;
+            }
+        }
+        atomic_write_file(&target, file.output.as_bytes()).map_err(internal)?;
     }
     let written = fs::read_to_string(&staged_data).map_err(internal)?;
     let mut checked = Script::parse(&written)?.data;
@@ -401,17 +422,19 @@ fn prepare_copy(
     }
     let mut approved: Vec<_> = code_files.iter().map(|f| f.relative.clone()).collect();
     approved.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-    let changes = diff_file_maps(
-        &before,
-        &snapshot_directory(&tx.staging_path, 20000).map_err(internal)?,
-        &approved.iter().cloned().collect(),
-    );
-    if changes.protected_script_damage != 0 {
-        return Err(OperationError::new(
-            err::VERIFY_FAILED,
-            "GDevelop 적용 과정에서 보호 런타임 스크립트가 변경되었습니다",
-            Some(json!({"change":changes})),
-        ));
+    if let Some(before) = before {
+        let changes = diff_file_maps(
+            &before,
+            &snapshot_directory(&tx.staging_path, 20000).map_err(internal)?,
+            &approved.iter().cloned().collect(),
+        );
+        if changes.protected_script_damage != 0 {
+            return Err(OperationError::new(
+                err::VERIFY_FAILED,
+                "GDevelop 적용 과정에서 보호 런타임 스크립트가 변경되었습니다",
+                Some(json!({"change":changes})),
+            ));
+        }
     }
     let validation = verified_report(entries.len(), valid, 1 + approved.len(), relative)?;
     if sha256_bytes(&fs::read(safe_child(&root, relative, "원본")?).map_err(internal)?) != data_hash
@@ -434,7 +457,7 @@ fn prepare_copy(
             ));
         }
     }
-    if publish {
+    if mode != OutputMode::Verify {
         tx.commit(Vec::new())?;
     }
     Ok(
@@ -449,10 +472,16 @@ pub fn apply_to_copy(
     force: bool,
     experimental: bool,
 ) -> OpResult<Value> {
-    prepare_copy(project, output, force, experimental, true)
+    prepare_copy(project, output, force, experimental, OutputMode::Publish)
+}
+
+/// Write a private overlay for a validated archive staging tree. The caller
+/// must verify the merged package against its original file map before use.
+pub fn prepare_archive_overlay(project: &Path, output: &Path, experimental: bool) -> OpResult<Value> {
+    prepare_copy(project, output, false, experimental, OutputMode::ArchiveOverlay)
 }
 
 pub fn verify_workspace(project: &Path) -> OpResult<Value> {
     let target = std::env::temp_dir().join(format!("tsukuru-gdevelop-verify-{}", Uuid::new_v4()));
-    Ok(prepare_copy(project, &target, false, true, false)?["validation"].take())
+    Ok(prepare_copy(project, &target, false, true, OutputMode::Verify)?["validation"].take())
 }

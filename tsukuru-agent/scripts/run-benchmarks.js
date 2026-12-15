@@ -289,4 +289,7 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createGDevelopFixture, createTyranoFixture, createWolfFixture, createNativeRpgBenchmarkEngine, runWorker };
+module.exports = {
+  CASE_IDS, PROFILES, createArchiveSource, createRpgFixture, createGDevelopFixture, createTyranoFixture,
+  createWolfFixture, createNativeRpgBenchmarkEngine, runWorker,
+};

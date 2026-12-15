@@ -20,6 +20,7 @@ pub enum CancelReason {
 pub struct CancellationToken {
     aborted: Arc<AtomicBool>,
     reason: Arc<Mutex<Option<CancelReason>>>,
+    interrupt: Option<&'static AtomicBool>,
 }
 
 impl Default for CancellationToken {
@@ -33,6 +34,7 @@ impl CancellationToken {
         Self {
             aborted: Arc::new(AtomicBool::new(false)),
             reason: Arc::new(Mutex::new(None)),
+            interrupt: None,
         }
     }
 
@@ -54,6 +56,7 @@ impl CancellationToken {
 
     pub fn is_aborted(&self) -> bool {
         self.aborted.load(Ordering::SeqCst)
+            || self.interrupt.is_some_and(|flag| flag.load(Ordering::Relaxed))
     }
 
     pub fn reason(&self) -> Option<CancelReason> {
@@ -184,7 +187,16 @@ pub struct OperationRuntime {
 
 impl OperationRuntime {
     pub fn new(timeout_ms: Option<i64>) -> Result<Self, OperationError> {
-        let token = CancellationToken::new();
+        Self::with_interrupt(timeout_ms, None)
+    }
+
+    /// A signal handler may only set the flag. Cleanup runs on the operation thread.
+    pub fn with_interrupt(
+        timeout_ms: Option<i64>,
+        interrupt: Option<&'static AtomicBool>,
+    ) -> Result<Self, OperationError> {
+        let mut token = CancellationToken::new();
+        token.interrupt = interrupt;
         let timer_cancel = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
         if let Some(ms) = timeout_ms {
             if ms < 1 {
