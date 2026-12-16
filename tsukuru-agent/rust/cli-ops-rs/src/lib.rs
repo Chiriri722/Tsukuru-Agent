@@ -6,6 +6,7 @@ mod run;
 pub use run::execute;
 pub mod apply;
 pub mod extract;
+pub mod gui;
 pub mod pack;
 pub mod patch;
 pub mod recover;

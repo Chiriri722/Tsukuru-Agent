@@ -64,9 +64,6 @@ function run(command, args, options = {}) {
 }
 
 function main() {
-  const bin = path.join('rust', 'target', 'release',
-    process.platform === 'win32' ? 'tsukuru-agent.exe' : 'tsukuru-agent');
-  run('cargo', ['build', '--release', '--locked', '--manifest-path', 'rust/Cargo.toml', '-p', 'tsukuru-agent']);
   const addon = buildRustAddon('engine-napi-rs');
   const tempRoot = path.join(app, 'tmp');
   fs.mkdirSync(tempRoot, { recursive: true });
@@ -86,13 +83,12 @@ function main() {
       '--test-name-pattern=atomically imports an RPG translation dictionary',
       'test/e2e/agent-workflows.test.js']));
     fs.writeFileSync(trace, '');
-    // The recorder can give each case an empty environment. Put the preload in the
-    // front door's own child environment and retain its normal fallback accounting.
+    // This comparison deliberately instruments the reference CLI. The shipped
+    // Rust binary has no Node dispatcher or environment switch.
     fs.writeFileSync(launcher, `const { spawnSync } = require('node:child_process');
-const env = { ...process.env, RUST_ANYTHING_UNIT_CLI_OPS: 'original',
-  NODE_OPTIONS: ${JSON.stringify('--require="' + preload.replaceAll('\\', '/') + '"')} };
-const result = spawnSync(${JSON.stringify(path.resolve(app, bin))}, process.argv.slice(2),
-  { stdio: 'inherit', windowsHide: true, env });
+const args = ['--require', ${JSON.stringify(preload)}, ${JSON.stringify(path.join(app, '.build/app/src/cli/main.js'))}];
+const result = spawnSync(process.execPath, [...args, ...process.argv.slice(2)],
+  { stdio: 'inherit', windowsHide: true });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;\n`);
     const build = 'node ' + path.relative(app, launcher).split(path.sep).join('/');

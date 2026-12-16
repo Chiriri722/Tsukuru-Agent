@@ -127,8 +127,8 @@ test('supply-chain drift, notices, and release evidence are executable policy ga
   assert.equal(check.status, 0, check.stderr || check.stdout);
   assert.match(check.stdout, /supply-chain inventory OK/i);
 
-  const cliConfig = fs.readFileSync(path.join(appRoot, 'electron-builder.cli.yml'), 'utf8');
-  assert.doesNotMatch(cliConfig, /extraResources|exfiles/);
+  const { REQUIRED_ENTRIES } = require('../../scripts/package-native-cli.js');
+  assert.deepEqual(REQUIRED_ENTRIES, ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES', 'tsukuru-agent.exe']);
   const processSources = [
     fs.readFileSync(path.join(appRoot, 'src', 'core', 'processRegistry.ts'), 'utf8'),
     fs.readFileSync(path.join(appRoot, 'src', 'electron', 'legacy', 'translator.ts'), 'utf8'),
@@ -217,6 +217,10 @@ test('release evidence is deterministic and binds artifacts to source and an SPD
     assert.ok(sbom.packages.some((entry) => entry.SPDXID === 'SPDXRef-RootPackage'
       && entry.licenseDeclared === 'GPL-3.0-only'));
     assert.ok(sbom.packages.some((entry) => entry.name === '@electron/asar'));
+    assert.ok(sbom.packages.some((entry) => entry.name === 'encoding_rs'
+      && entry.licenseDeclared.includes('BSD-3-Clause') && entry.downloadLocation.startsWith('https://crates.io/')));
+    assert.equal(sbom.packages.filter(entry => entry.SPDXID.startsWith('SPDXRef-Crate-')).length,
+      require('../../scripts/check-rust-supply-chain.js').checkRustSupplyChain().externalPackages);
     assert.ok(sbom.packages.every((entry) => typeof entry.licenseDeclared === 'string'));
     assert.ok(sbom.relationships.some((entry) => entry.spdxElementId === 'SPDXRef-RootPackage'
       && entry.relationshipType === 'DEPENDS_ON'));

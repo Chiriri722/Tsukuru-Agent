@@ -9,6 +9,7 @@ use core_policy_rs::path_safety::{
 };
 use core_policy_rs::types::{error_codes, OperationError};
 use core_runtime_rs::atomic::{atomic_write_files, AtomicFileWrite};
+use core_runtime_rs::operation_runtime::{throw_if_aborted, CancellationToken};
 use indexmap::IndexMap;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -280,8 +281,42 @@ pub fn apply_to_copy_with_progress(
     copy_root: &Path,
     progress: &dyn Fn(f64) -> Result<(), OperationError>,
 ) -> Result<ApplyResult, OperationError> {
+    apply_maps(source_root, Destination::Copy(copy_root), progress)
+}
+
+/// The legacy desktop Apply button edits the selected maps. Public CLI callers
+/// must use the copy-only API even when the output happens to equal the input.
+pub fn apply_legacy_gui(
+    source_root: &Path,
+    token: &CancellationToken,
+    progress: &dyn Fn(f64),
+) -> Result<ApplyResult, OperationError> {
+    apply_maps(source_root, Destination::Legacy(token), &|percent| {
+        progress(percent);
+        Ok(())
+    })
+}
+
+enum Destination<'a> {
+    Copy(&'a Path),
+    Legacy(&'a CancellationToken),
+}
+
+fn apply_maps(
+    source_root: &Path,
+    destination: Destination<'_>,
+    progress: &dyn Fn(f64) -> Result<(), OperationError>,
+) -> Result<ApplyResult, OperationError> {
     let from = resolve_lexical(source_root);
-    let to = resolve_lexical(copy_root);
+    let to = match destination {
+        Destination::Copy(root) => resolve_lexical(root),
+        Destination::Legacy(_) => from.clone(),
+    };
+    let check = || match destination {
+        Destination::Copy(_) => Ok(()),
+        Destination::Legacy(token) => throw_if_aborted(token, Some("wolf-apply")),
+    };
+    check()?;
     for root in [&from, &to] {
         if !root.is_dir() {
             return Err(OperationError::new(
@@ -300,7 +335,9 @@ pub fn apply_to_copy_with_progress(
             ));
         }
     }
-    if is_within_path(&from, &to) || is_within_path(&to, &from) {
+    if matches!(destination, Destination::Copy(_))
+        && (is_within_path(&from, &to) || is_within_path(&to, &from))
+    {
         return Err(OperationError::new(
             error_codes::OUTPUT_CONFLICT,
             "Wolf 적용 대상은 별도 복사본이어야 합니다",
@@ -327,6 +364,7 @@ pub fn apply_to_copy_with_progress(
         skipped: Vec::new(),
     };
     for (index, entry) in metadata.ext.iter().enumerate() {
+        check()?;
         let key = entry.source_file.as_str();
         let plan = match plans.entry(key) {
             indexmap::map::Entry::Occupied(slot) => slot.into_mut(),
@@ -338,6 +376,18 @@ pub fn apply_to_copy_with_progress(
                     )
                 })?;
                 let plan = open_source(&from, &to, key, cache.as_ref(), metadata.meta.ver)?;
+                if matches!(destination, Destination::Legacy(_))
+                    && (plan
+                        .source
+                        .extension()
+                        .is_none_or(|ext| !ext.eq_ignore_ascii_case("mps"))
+                        || crate::parser::map_version(plan.original).is_none())
+                {
+                    return Err(corrupt(
+                        "Wolf GUI 적용 대상이 올바른 MPS 지도가 아닙니다",
+                        Some(json!({"sourceFile":key})),
+                    ));
+                }
                 let mut target = plan.output.to_string_lossy().into_owned();
                 if cfg!(windows) {
                     target = target.to_lowercase();
@@ -363,10 +413,12 @@ pub fn apply_to_copy_with_progress(
     }
     let mut writes = Vec::new();
     for (key, plan) in plans {
+        check()?;
         if let Some(write) = build_binary(plan, key)? {
             writes.push(write);
         }
     }
+    check()?;
     atomic_write_files(&writes)
         .map_err(|msg| OperationError::new(error_codes::INTERNAL, msg, None))?;
     progress(0.0)?;

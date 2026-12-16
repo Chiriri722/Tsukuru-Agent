@@ -27,6 +27,17 @@ function entryOrder(left, right) {
   return Buffer.compare(Buffer.from(left, 'utf8'), Buffer.from(right, 'utf8'));
 }
 
+// Build the native archive from bytes. Do not import source mtimes, directory
+// entries, filesystem attributes, or the packager's local clock.
+function createReleaseZip(files) {
+  const zip = new AdmZip({ noSort: true });
+  for (const name of [...files.keys()].sort(entryOrder)) {
+    const entry = zip.addFile(name, files.get(name), '', name.endsWith('.exe') ? 0o755 : 0o644);
+    entry.header.time = fixedZipDate();
+  }
+  return zip.toBuffer();
+}
+
 function windowsCollisionKey(name) {
   return name
     .replaceAll('\\', '/')
@@ -93,9 +104,7 @@ function normalizeReleaseZip(target) {
   const entries = zip.entries;
   for (const entry of entries) {
     entry.header.time = fixed;
-    // electron-builder records per-build NTFS mtimes in ZIP extra field 0x000a.
-    // They do not affect extracted content, so canonical packages omit all
-    // entry extras and comments rather than preserving volatile metadata.
+    // Remove filesystem-specific metadata such as NTFS mtimes (field 0x000a).
     entry.extra = Buffer.alloc(0);
     entry.comment = '';
   }
@@ -127,9 +136,16 @@ function normalizeReleaseZip(target) {
   }
 }
 
+function releaseName(version) {
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error('invalid CLI release version');
+  }
+  return 'tsukuru-agent-' + version + '-win.zip';
+}
+
 function defaultArtifactPath() {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  return path.join(ROOT, 'dist-cli', `tsukuru-agent-${pkg.version}-win.zip`);
+  return path.join(ROOT, 'dist-cli', releaseName(pkg.version));
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -153,6 +169,8 @@ if (require.main === module) {
 
 module.exports = {
   FIXED_TIMESTAMP,
+  createReleaseZip,
   inspectDeterministicZip,
   normalizeReleaseZip,
+  releaseName,
 };

@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { releaseName } = require('./normalize-release-zip.js');
 
 const PROJECT_REPOSITORY = 'https://github.com/Chiriri722/Tsukuru-Agent.git';
 const PROJECT_HOMEPAGE = 'https://github.com/Chiriri722/Tsukuru-Agent#readme';
@@ -12,7 +13,6 @@ function readVersionSurfaces(appRoot = path.resolve(__dirname, '..')) {
     versionJson: JSON.parse(fs.readFileSync(path.join(appRoot, 'version.json'), 'utf8')),
     releaseNotes: fs.readFileSync(path.join(appRoot, '..', 'v2.5-release-notes.md'), 'utf8'),
     changelog: fs.readFileSync(path.join(appRoot, '..', 'CHANGELOG.md'), 'utf8'),
-    cliBuilder: fs.readFileSync(path.join(appRoot, 'electron-builder.cli.yml'), 'utf8'),
     mainSource: fs.readFileSync(path.join(appRoot, 'main.ts'), 'utf8'),
     updatePolicySource: fs.readFileSync(path.join(appRoot, 'src', 'electron', 'updatePolicy.ts'), 'utf8'),
     guiHtml: fs.readFileSync(path.join(appRoot, 'src', 'html', 'simple', 'index.html'), 'utf8'),
@@ -37,8 +37,8 @@ function collectVersionIssues(surfaces) {
   if (!normalizedChangelog.includes(`<!-- current-version:start -->\n## [${pkg.version}] - Unreleased\n<!-- current-version:end -->`)) {
     issues.push(`CHANGELOG.md current version must mirror package.json version ${pkg.version}`);
   }
-  if (!/^artifactName: tsukuru-agent-\$\{version\}-\$\{os\}\.\$\{ext\}$/m.test(surfaces.cliBuilder)) {
-    issues.push('CLI artifactName must derive from electron-builder version variables');
+  if (issues.length === 0 && releaseName(pkg.version) !== 'tsukuru-agent-' + pkg.version + '-win.zip') {
+    issues.push('CLI artifact name must derive from the application version');
   }
   if (pkg.name !== 'tsukuru-agent') issues.push('package name must be tsukuru-agent');
   if (pkg.repository?.url !== PROJECT_REPOSITORY) issues.push('package repository points outside the current project');

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { throwIfSignalAborted } from '../core/operationRuntime';
 import { WorkspaceTransaction } from '../core/workspaceTransaction';
+import { NativeGuiHost, runNativeGuiOperation } from './nativeGui';
 
 export interface VersionPortRequest {
   translatedRoot: string;
@@ -15,6 +16,13 @@ export interface VersionPortResult {
   filesScanned: number;
   filesChanged: number;
   replacements: number;
+}
+
+export function portVersionTranslationsNative(request: VersionPortRequest, host: NativeGuiHost): Promise<unknown> {
+  const { translatedRoot, oldRoot, newRoot } = request;
+  return runNativeGuiOperation({
+    operation: 'version-port', payload: { translatedRoot, oldRoot, newRoot }, settings: {}, oPath: '',
+  }, host);
 }
 
 interface PlannedFile {

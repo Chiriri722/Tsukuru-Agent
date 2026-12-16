@@ -49,6 +49,11 @@ synchronized from `tsukuru-agent/package.json` with `npm run sync:version`.
 
 ### Changed
 
+- The Windows CLI now ships as a standalone Rust executable with license
+  notices. The GUI runs a separate Rust worker for RPG Maker, Wolf, workspace
+  operations and version transfers. Its home screen also supports ASAR,
+  NW.js, TyranoScript and GDevelop. External translation helpers stay in the GUI.
+
 - Refactored Tsukuru Extractor's GUI-bound engine logic into shared services for
   CLI and sandboxed Electron GUI adapters.
 - Made source preservation, rollback, and machine-readable errors the default

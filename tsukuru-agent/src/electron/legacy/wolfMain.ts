@@ -1,5 +1,5 @@
 /**
- * GUI Wolf IPC adapter. 실제 로직은 WolfService에 있다.
+ * GUI Wolf IPC adapter. 작업자가 Rust GUI 실행 파일에 요청을 전달한다.
  * 기존 동작 보존: 성공 시 'alert2', 실패 시 'alert', 항상 worked().
  * 의도적 수정 2가지(notes.md 위험·주의 사항 참조):
  * - 기존 wolf_ext는 catch에서 worked()를 호출하지 않아 오류 시 UI가 잠긴 채로 남았음 → 항상 해제

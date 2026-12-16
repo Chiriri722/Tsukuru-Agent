@@ -6,6 +6,9 @@ const executor = new GuiWorkerExecutor(path.join(__dirname, 'guiOperationWorker.
 
 export function runGuiOperation(request: GuiOperationRequest): Promise<unknown> {
     return executor.run(request, {
+        resolveWolfDec: request.operation === 'wolf-extract'
+            ? async (signal) => (await import('./legacy/extentions')).resolveVerifiedWolfDec(signal)
+            : undefined,
         onProgress: (percent) => globalThis.mwindow?.webContents.send('loading', percent),
         onTag: (tag) => globalThis.mwindow?.webContents.send('loadingTag', tag),
         onProgressEvent: (event) => {

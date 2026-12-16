@@ -1,3 +1,13 @@
+# Tsukuru Agent 애플리케이션
+
+[한국어 설치 및 사용법](../README.md)을 먼저 확인하세요. Windows CLI ZIP을 풀었다면 PowerShell에서 `.\tsukuru-agent.exe run --request .\request.json`으로 실행합니다. CLI에는 별도 Node.js나 Electron 설치가 필요하지 않습니다.
+
+소스에서 실행하려면 이 디렉터리에서 `npm ci`를 실행합니다. `npm start`는 Electron GUI와 Rust 작업 프로그램을 준비해 실행하고, `npm run build:cli`는 독립 실행형 CLI를 `dist-cli/`에 패키징합니다. 생성된 ZIP은 `npm run verify:package`로 확인하세요.
+
+아래 일본어 원문은 별도 프로젝트인 ElectronForMz의 참고 자료입니다. Tsukuru Agent의 실행 명령과 빌드 환경은 위 링크를 따르세요.
+
+---
+
 こんにちは！
 NW.jsで動作しているRPGツクールMZですが、ちょっと事情があってエンジンをElectronに移行できないかを調査、検討してみました。
 結果、思ったよりも簡単だったので過程と成果物を共有します。

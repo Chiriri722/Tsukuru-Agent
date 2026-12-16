@@ -1,20 +1,19 @@
 import os from 'os';
 import { parentPort, workerData } from 'worker_threads';
-import { createOperationContext, createRpgState, createWolfState } from '../core/context';
 import { redactSensitivePaths } from '../core/diagnostics';
-import { createOperationRuntime, disposeOperationRuntime } from '../core/operationRuntime';
+import { throwIfSignalAborted } from '../core/operationRuntime';
 import {
     setTrackedProcessObserver,
-    terminateTrackedProcesses,
     terminateTrackedProcessesAndWait,
 } from '../core/processRegistry';
 import { Logger, ProgressEvent, ProgressSink, toOperationError } from '../core/types';
-import { RpgMakerService } from '../js/rpgmv/RpgMakerService';
-import { WolfService } from '../js/wolf/WolfService';
+import { runNativeGuiOperation } from './nativeGui';
+import { prepareWolfArchives } from './guiWolfDec';
 import { replaceAllStringsAtomic } from './atomicTextReplace';
-import { portVersionTranslationsAtomic } from './versionPort';
+import { portVersionTranslationsNative } from './versionPort';
 
 export type GuiOperationKind =
+    | 'workspace'
     | 'rpg-extract'
     | 'rpg-apply'
     | 'wolf-extract'
@@ -32,18 +31,20 @@ export interface GuiOperationRequest {
 interface GuiWorkerData {
     request: GuiOperationRequest;
     cancelBuffer: SharedArrayBuffer;
+    nativePath: string;
 }
 
 const data = workerData as GuiWorkerData;
 const port = parentPort!;
 const cancelFlag = new Int32Array(data.cancelBuffer);
 setTrackedProcessObserver((event) => port.postMessage({ type: 'child-process', ...event }));
-const cancellationWatcher = setInterval(() => {
-    if (Atomics.load(cancelFlag, 0) === 1) terminateTrackedProcesses();
-}, 25);
-cancellationWatcher.unref();
+const controller = new AbortController();
+function control(message: { type: string }): void {
+    if (message.type === 'cancel') controller.abort({ kind: 'cancelled' });
+}
+port.on('message', control);
 const sensitivePaths = [
-    { path: data.request.payload.dir ?? data.request.payload.folder, label: 'project' },
+    { path: data.request.payload.dir ?? data.request.payload.folder ?? data.request.payload.projectPath, label: 'project' },
     { path: data.request.oPath, label: 'runtime' },
     { path: os.tmpdir(), label: 'temp' },
 ].filter((entry) => typeof entry.path === 'string' && entry.path.length > 0);
@@ -81,40 +82,34 @@ function sharedCancellationSignal(): AbortSignal {
 }
 
 async function execute(): Promise<unknown> {
-    globalThis.settings = data.request.settings as any;
-    globalThis.oPath = data.request.oPath;
-    const runtime = createOperationRuntime({ progress, logger });
-    Object.defineProperty(runtime, 'signal', { value: sharedCancellationSignal() });
-    const context = createOperationContext(progress, logger, {
-        rpg: createRpgState(data.request.settings),
-        wolf: createWolfState(),
-    }, runtime);
+    const signal = sharedCancellationSignal();
+    const host = { executable: data.nativePath, progress, logger, signal: controller.signal };
     try {
+        throwIfSignalAborted(signal, 'gui-worker');
         const operation = data.request.operation;
-        if (operation === 'rpg-extract') return new RpgMakerService(context).extract(data.request.payload);
-        if (operation === 'rpg-apply') return new RpgMakerService(context).apply(data.request.payload);
-        if (operation === 'wolf-extract') return new WolfService(context).extract(data.request.payload);
-        if (operation === 'wolf-apply') return new WolfService(context).apply(data.request.payload);
+        if (operation === 'workspace' || operation === 'rpg-extract' || operation === 'rpg-apply' || operation === 'wolf-apply') {
+            return await runNativeGuiOperation(data.request, host);
+        }
+        if (operation === 'wolf-extract') {
+            const decrypted = await prepareWolfArchives(port, data.request.payload, host);
+            throwIfSignalAborted(signal, 'wolf-extract');
+            return await runNativeGuiOperation(data.request, host, decrypted);
+        }
         if (operation === 'change-all-strings') {
             const { dataRoot, search, replacement } = data.request.payload;
             return replaceAllStringsAtomic(dataRoot, search, replacement, {
-                signal: runtime.signal,
+                signal,
                 onProgress: (percent) => progress.set(percent),
             });
         }
         if (operation === 'version-port') {
-            return portVersionTranslationsAtomic({
-                ...data.request.payload,
-                signal: runtime.signal,
-                onProgress: (percent) => progress.set(percent),
-            });
+            return await portVersionTranslationsNative(data.request.payload, host);
         }
         throw new Error(`unsupported GUI worker operation: ${String(operation)}`);
     } finally {
-        clearInterval(cancellationWatcher);
+        port.off('message', control);
         await terminateTrackedProcessesAndWait();
         setTrackedProcessObserver(undefined);
-        disposeOperationRuntime(runtime);
     }
 }
 

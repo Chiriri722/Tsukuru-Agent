@@ -34,7 +34,7 @@ function standalone(root) {
 test('Rust CLI validates requests in an empty directory without Node on PATH', t => {
   const root = sandbox(t);
   const env = standalone(root);
-  for (const args of [[], ['unknown'], ['run'], ['run', '--request', '-']]) {
+  for (const args of [[], ['unknown'], ['gui-worker'], ['run'], ['run', '--request', '-']]) {
     const proc = spawnSync(binary, args, { cwd: root, env, encoding: 'utf8', input: '{', windowsHide: true });
     assert.equal(proc.status, 1, proc.stderr || String(proc.error));
     assert.equal(JSON.parse(proc.stdout).error.code, 'E_REQUEST_INVALID');
@@ -48,10 +48,10 @@ function request(operation, projectPath, extra = {}) {
 
 function invoke(root, input, runtime = 'native', expected = 0) {
   const node = runtime === 'node';
-  const env = runtime === 'native' ? standalone(root) : { ...process.env };
-  if (runtime.startsWith('switch:')) {
-    env['RUST_ANYTHING_UNIT_' + runtime.slice(7)] = 'original';
-    env.RUST_ANYTHING_FALLBACK_LOG = path.join(root, 'switched');
+  const env = node ? { ...process.env } : standalone(root);
+  if (runtime === 'obsolete-switches') {
+    env.RUST_ANYTHING_UNIT_CLI_OPS = 'original';
+    env['RUST_ANYTHING_UNIT_' + input.operation.toUpperCase()] = 'original';
   }
   const args = [...(node ? [nodeCli] : []), 'run', '--request', '-'];
   const proc = spawnSync(node ? process.execPath : binary, args, {
@@ -60,7 +60,7 @@ function invoke(root, input, runtime = 'native', expected = 0) {
   assert.equal(proc.status, expected, proc.stdout || proc.stderr || String(proc.error));
   const result = JSON.parse(proc.stdout);
   assert.equal(result.ok, expected === 0);
-  if (runtime === 'native') assert.equal(fs.readFileSync(env.RUST_ANYTHING_FALLBACK_LOG, 'utf8'), '');
+  if (!node) assert.equal(fs.readFileSync(env.RUST_ANYTHING_FALLBACK_LOG, 'utf8'), '');
   if (result.stats.performance) {
     assert.match(proc.stderr, /\[progress-event\]/);
     assert.ok(result.stats.performance.operationId);
@@ -101,23 +101,19 @@ test('Rust CLI runs all five operations without Node and keeps review contents p
   assert.ok(JSON.parse(fs.readFileSync(manifest)).entries.some(e => e.id === actor.id));
 });
 
-test('Rust CLI retains explicit Node switches and reports v1/v2 errors as a single JSON result', t => {
+test('standalone CLI ignores obsolete Node switches and reports v1/v2 errors as one JSON result', t => {
   const root = sandbox(t);
   const game = path.join(fixtures, 'rpgmv-pack');
   const verify = request('verify', game);
   const baseline = invoke(root, verify, 'node');
-  for (const mode of ['native', 'switch:CLI_OPS', 'switch:VERIFY']) {
+  for (const mode of ['native', 'obsolete-switches']) {
     assert.deepEqual(invoke(root, verify, mode), baseline);
   }
   for (const operation of ['extract', 'patch', 'apply', 'recover']) {
     const missing = request(operation, path.join(root, 'missing'));
-    assert.deepEqual(invoke(root, missing, 'switch:' + operation.toUpperCase(), 1),
+    assert.deepEqual(invoke(root, missing, 'obsolete-switches', 1),
       invoke(root, missing, 'node', 1));
   }
-  // A switch for a different operation must leave this request on the native route.
-  assert.deepEqual(invoke(root, verify, 'switch:APPLY'), baseline);
-  assert.deepEqual(fs.readFileSync(path.join(root, 'switched'), 'utf8').trim().split(/\r?\n/),
-    Array(6).fill('run --request -'));
   const empty = path.join(root, 'unknown');
   fs.mkdirSync(empty);
   for (const input of [

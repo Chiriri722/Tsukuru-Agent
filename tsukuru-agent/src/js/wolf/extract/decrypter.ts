@@ -27,17 +27,16 @@ function setProgressBar(now: number, max: number, multipl = 100) {
     ctx().progress.set((now / max) * multipl);
 }
 
-function DecryptFile(decrypter: string, file: string) {
+export function decryptWolfArchive(decrypter: string, file: string) {
     return new Promise<void>((resolve, reject) => {
         const command = verifyExternalBinary('wolfdec-v0.3', decrypter);
         const child = spawnTracked(command, [file], { cwd: path.dirname(file), timeoutMs: 60_000 })
         child.once('error', reject);
-        child.once('exit', (code) => {
+        child.once('close', (code) => {
             if (code !== 0) {
                 reject(new Error(`WolfDec exited with code ${String(code)}`));
                 return;
             }
-            removeSync(file)
             resolve()
         })
     })
@@ -52,7 +51,8 @@ export async function wolfDecrypt(files: string[]) {
         for (const file of files) {
             setProgressBar(i, files.length)
             ctx().logger.debug(`Wolf decrypting: ${path.basename(file)}`)
-            await DecryptFile(decrypter, file)
+            await decryptWolfArchive(decrypter, file)
+            removeSync(file)
             i += 1
         }
         ctx().progress.setTag?.(``);

@@ -30,6 +30,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm audit --omit=dev
+      - run: cargo test --workspace --locked --manifest-path rust/Cargo.toml
+      - run: npm run check:rust-supply-chain
       - run: npm run verify
       - run: npm run test:coverage
       - run: npm run test:coverage:core
@@ -48,10 +50,23 @@ jobs:
           cache-dependency-path: tsukuru-agent/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
+      - run: cargo test --workspace --locked --manifest-path rust/Cargo.toml
+      - run: npm run check:rust-supply-chain
       - run: npm run verify
       - run: npm run test:electron
+      - run: npm run test:packaged-gui
       - run: npm run build:cli
       - run: npm run verify:package
+      - name: Check the packaged binary against the original CLI
+        shell: pwsh
+        run: |
+          cargo install --locked rust-anything --version 5.2.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rust-anything app replay . --build dist-cli/win-unpacked/tsukuru-agent.exe --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rust-anything app drift . --build dist-cli/win-unpacked/tsukuru-agent.exe --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rust-anything map . --check
       - name: Generate release checksums, manifest, and SBOM
         shell: pwsh
         run: |

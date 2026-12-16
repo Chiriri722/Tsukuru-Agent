@@ -2,6 +2,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { loadRustInventory } = require('./check-rust-supply-chain');
+const { npmRuntimePackages } = require('./notice-sources');
 
 const ROOT = path.join(__dirname, '..');
 const sha256 = (target) => crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex');
@@ -71,17 +73,10 @@ function main(argv = process.argv.slice(2)) {
     buildEnvironment: { platform: process.platform, arch: process.arch, node: process.version, npmRange: pkg.engines.npm },
     files,
   };
-  const runtimePackages = Object.entries(lock.packages)
-    .filter(([location, value]) => location.startsWith('node_modules/') && value.dev !== true && value.version)
-    .map(([location, value]) => ({
-      name: location.slice('node_modules/'.length),
-      version: value.version,
-      license: value.license || 'NOASSERTION',
-      resolved: typeof value.resolved === 'string' && /^https:\/\//.test(value.resolved) ? value.resolved : 'NOASSERTION',
-    }))
-    .sort((left, right) => left.name.localeCompare(right.name) || left.version.localeCompare(right.version));
-  const dependencyPackages = runtimePackages.map((entry, index) => ({
-    SPDXID: `SPDXRef-Package-${index + 1}`,
+  const runtimePackages = npmRuntimePackages(lock);
+  const { crates } = loadRustInventory();
+  const spdxPackages = (entries, kind) => entries.map((entry, index) => ({
+    SPDXID: `SPDXRef-${kind}-${index + 1}`,
     name: entry.name,
     versionInfo: entry.version,
     downloadLocation: entry.resolved,
@@ -89,6 +84,7 @@ function main(argv = process.argv.slice(2)) {
     licenseConcluded: 'NOASSERTION',
     licenseDeclared: entry.license,
   }));
+  const dependencyPackages = [...spdxPackages(runtimePackages, 'Package'), ...spdxPackages(crates, 'Crate')];
   const artifactSetHash = crypto.createHash('sha256').update(JSON.stringify(files)).digest('hex');
   const sbom = {
     spdxVersion: 'SPDX-2.3',
@@ -117,7 +113,7 @@ function main(argv = process.argv.slice(2)) {
   fs.writeFileSync(path.join(outputDir, 'SHA256SUMS'), files.map((file) => `${file.sha256}  ${file.name}`).join('\n') + '\n');
   fs.writeFileSync(path.join(outputDir, 'release-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   fs.writeFileSync(path.join(outputDir, 'sbom.spdx.json'), JSON.stringify(sbom, null, 2) + '\n');
-  process.stdout.write(`release evidence written: ${files.length} artifacts, ${runtimePackages.length} runtime packages\n`);
+  process.stdout.write(`release evidence written: ${files.length} artifacts, ${runtimePackages.length} npm packages, ${crates.length} crates\n`);
 }
 
 try {

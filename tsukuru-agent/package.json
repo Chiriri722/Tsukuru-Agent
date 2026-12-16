@@ -10,12 +10,13 @@
     "build": "npm run compile:gui && npm run clean:gui && electron-builder --windows portable nsis:x64",
     "build2": "npm run compile:gui && npm run clean:gui && electron-builder --windows portable",
     "styles": "sass src/html:src/html --no-source-map",
-    "compile": "npm run styles && node scripts/prepare-build.js",
-    "compile:gui": "npm run styles && node scripts/prepare-build.js gui",
+    "compile": "npm run build:native && npm run styles && node scripts/prepare-build.js",
+    "compile:gui": "npm run build:native && npm run styles && node scripts/prepare-build.js gui",
     "compile:cli": "npm run styles && node scripts/prepare-build.js cli",
     "clean:gui": "node scripts/clean-output.js dist",
     "clean:cli": "node scripts/clean-output.js dist-cli",
-    "build:cli": "npm run compile:cli && npm run clean:cli && electron-builder --config electron-builder.cli.yml && npm run normalize:cli-zip",
+    "build:native": "cargo build --release --locked --manifest-path rust/Cargo.toml -p tsukuru-agent",
+    "build:cli": "npm run build:native && node scripts/generate-notices.js --check && node scripts/package-native-cli.js",
     "normalize:cli-zip": "node scripts/normalize-release-zip.js",
     "sync:version": "node scripts/sync-version.js",
     "check:version": "node scripts/check-version.js",
@@ -39,9 +40,10 @@
     "test:coverage:core": "node scripts/run-tests.js --coverage-core",
     "test:order": "node scripts/run-tests.js --order-seed=1414747474",
     "test:electron": "npm run compile:gui && electron test/electron-smoke-app",
+    "test:packaged-gui": "npm run compile:gui && electron-builder --win --dir --x64 --config.directories.output=tmp/gui-package-test && electron test/electron-smoke-app/packaged.js tmp/gui-package-test",
     "verify": "npm-run-all --sequential check:version typecheck check:styles check:complexity test check:generated check:inventory check:supply-chain",
     "verify:package": "node scripts/verify-package.js",
-    "agent": "npm run compile && node .build/app/src/cli/main.js"
+    "agent": "node scripts/run-native-cli.js"
   },
   "repository": {
     "type": "git",
@@ -65,7 +67,7 @@
     "npm": ">=10 <12"
   },
   "bin": {
-    "tsukuru-agent": "src/cli/main.js"
+    "tsukuru-agent": "scripts/run-native-cli.js"
   },
   "devDependencies": {
     "@types/aes-js": "^3.1.1",
@@ -112,6 +114,10 @@
       }
     ],
     "extraResources": [
+      {
+        "from": "rust/target/release/tsukuru-agent-gui.exe",
+        "to": "tsukuru-agent-gui.exe"
+      },
       "./exfiles/**"
     ],
     "protocols": {

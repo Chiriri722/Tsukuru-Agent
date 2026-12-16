@@ -137,6 +137,12 @@ test('secure window factory forces security settings and denies popups', () => {
 test('IPC policy validates channels, senders, routes, URLs, and local folders', () => {
   const policy = freshRequire('src/electron/ipcPolicy.js');
   assert.equal(policy.validateIpcRequest('changeLang', 'ko'), 'ko');
+  for (const action of ['extract', 'pack', 'patch', 'verify', 'apply']) {
+    assert.equal(policy.validateIpcRequest('workspaceOperation', action), action);
+  }
+  for (const invalid of ['recover', '../game', { operation: 'apply', force: true }, ['patch']]) {
+    assert.throws(() => policy.validateIpcRequest('workspaceOperation', invalid), /invalid/i);
+  }
   assert.equal(policy.validateIpcRequest('changeURL', 'rpg'), 'rpg');
   assert.throws(() => policy.validateIpcRequest('changeLang', 'jp'), /invalid/i);
   assert.throws(() => policy.validateIpcRequest('changeURL', '../license.html'), /invalid/i);

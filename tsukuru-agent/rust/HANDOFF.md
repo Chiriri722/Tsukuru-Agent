@@ -1,6 +1,71 @@
 # Tsukuru Agent Rust 이식 인계
 
-## 10단계 · 독립 실행형 CLI
+## 11단계 · Windows 배포와 Electron 연결
+
+앱 폴더에서 `npm run build:cli`와 `npm run verify:package`를 차례로 실행한다.
+`dist-cli/win-unpacked`와 ZIP에 들어가는 파일은 `tsukuru-agent.exe`, `LICENSE`,
+`NOTICE.md`, `THIRD-PARTY-NOTICES`다. 실행 파일은 표준 입력 또는 요청 파일을
+읽는다. 기존 `RUST_ANYTHING_UNIT_*` 전환 변수는 동작하지 않는다.
+개발용 `npm run agent -- run --request request.json`도 Rust를 실행한다.
+기존 동작과 비교할 때는 `npm run compile:cli` 후
+`node .build/app/src/cli/main.js run --request request.json`을 쓴다.
+
+`npm run compile:gui`는 별도 `tsukuru-agent-gui.exe`를 만든다. 배포 시 이 파일은
+`resources`에 들어간다. Electron은 허용한 작업과 선택창에서 받은 경로를 검증해
+표준 입력으로 전달한다. 표준 오류에서 진행률을 읽고 취소 시 입력 스트림으로 알린다.
+RPG·Wolf 기존 화면의 직접 적용과 외부 번역기 실행은 GUI 전용이다. 새 화면의 적용은
+선택한 상위 폴더에 `<작업 폴더명>_Completed` 복사본을 만든다.
+패치는 8 MiB 이하의 JSON 배열 또는 `patches` 배열이 든 JSON 객체를 선택한다.
+
+### 이식 도구와 검증 범위
+
+10단계 커밋의 깨끗한 복사본에서도 `rust-anything app lift`가 중단됐다.
+직접 구현한 크레이트에 함수별 `port.rs`가 없고, GUI·테스트를 포함한 전체 분석의
+증거 요구 항목 1,287개와 분류 6개가 남았다. 자동 승인을 기록하거나 요구 항목을
+면제하지 않았다. 앱의 Node 라우터를 수동으로 제거했고 완성된 실행 파일은 별도로 검증한다.
+[PORT_MAP](PORT_MAP.md)의 자동 집계와 실제 구현 범위를 구분한다.
+
+```powershell
+npm run compile:gui
+npm run build:cli
+npm run verify:package
+rust-anything app replay . --build dist-cli/win-unpacked/tsukuru-agent.exe --json
+rust-anything app drift . --build dist-cli/win-unpacked/tsukuru-agent.exe --json
+rust-anything map . --check
+npm run check:rust-supply-chain
+npm run test:electron
+npm run test:packaged-gui
+```
+
+### 11단계 Windows 로컬 측정 · 2026-12-15
+
+`main@fed9878`의 Electron CLI와 현재 패키지의 Rust CLI를 작업별로 다섯 번씩
+번갈아 실행했다. 매번 새 프로세스를 시작해 측정한 중앙값이다. 첫 탐지 이벤트까지
+284.82 ms에서 30.46 ms로, 항목 하나의 Wolf 검증을 끝내기까지 298.65 ms에서
+36.11 ms로 줄었다. 모든 Rust 표본 중 최대 작업 집합은 34.60 MiB였다.
+
+| 작업 | Electron (ms) | Rust (ms) | Rust 최대 작업 집합 중앙값 (MiB) |
+| --- | ---: | ---: | ---: |
+| RPG Maker | 1,004.71 | 233.14 | 28.85 |
+| Wolf RPG | 412.72 | 39.75 | 9.11 |
+| TyranoScript | 1,626.11 | 502.36 | 34.59 |
+| GDevelop | 320.13 | 53.70 | 12.79 |
+| ASAR | 5,012.24 | 1,634.47 | 13.84 |
+| NW.js | 4,463.97 | 1,730.64 | 10.23 |
+
+기존 패키지의 `win-unpacked` 경로를 지정해 재현한다. 같은 배포 폴더에 대응하는 ZIP이 필요하다.
+
+```powershell
+node scripts/benchmark-native-cli.js --electron "<기존 dist-cli>/win-unpacked/tsukuru-agent.exe"
+```
+
+압축 해제 후 365.05 MiB에서 9.92 MiB로, ZIP은 140.08 MiB에서 3.89 MiB로
+줄었다. 같은 도구 체인에서 다시 링크한 두 ZIP의 SHA-256이 일치했다.
+기록된 요청 58건 중 다른 결과와 Node 전환은 각각 0건이었다. 기록 형식상
+일부 줄은 와일드카드로 비교한다. [로컬 검증 기록](../../specs/006-compact-rpg-extraction/verification.md)에
+검사 환경과 한계를 남겼다.
+
+## 10단계 · 독립 실행형 CLI (당시 기록)
 
 현재 [Rust 실행 파일](app/src/main.rs)은 [cli-ops-rs](cli-ops-rs/src/run.rs)에서 `extract`, `patch`, `apply`, `verify`, `recover`를 기본 처리합니다. 아래 06~09단계의 Node 폴백 수치는 당시 측정 기록입니다. 기존 npm 실행 명령과 Electron 작업자, 배포 ZIP의 전환은 11단계 범위입니다.
 

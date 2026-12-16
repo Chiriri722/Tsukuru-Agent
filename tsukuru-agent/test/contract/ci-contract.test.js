@@ -49,6 +49,12 @@ test('CI runs portable verification and Windows packaging from the lockfile', ()
   assert.match(workflow, /dist-cli\/release-evidence\/release-manifest\.json/);
   assert.match(workflow, /dist-cli\/release-evidence\/sbom\.spdx\.json/);
   assert.match(workflow, /run: npm run test:electron/);
+  assert.match(workflow, /run: npm run test:packaged-gui/);
+  assert.match(packageJson.scripts['test:packaged-gui'], /electron-builder --win --dir .*electron test\/electron-smoke-app\/packaged\.js/);
+  assert.match(workflow, /cargo test --workspace --locked/);
+  assert.match(workflow, /npm run check:rust-supply-chain/);
+  assert.match(workflow, /rust-anything app drift \. --build dist-cli\/win-unpacked\/tsukuru-agent\.exe/);
+  assert.match(workflow, /rust-anything map \. --check/);
   assert.match(workflow, /uses: actions\/checkout@v7/);
   assert.match(workflow, /uses: actions\/setup-node@v7/);
   assert.match(workflow, /uses: actions\/upload-artifact@v7/);
@@ -113,7 +119,7 @@ test('repository drift checks are executable and agree with the documented test 
     encoding: 'utf8',
   });
   assert.equal(inventory.status, 0, inventory.stderr || inventory.stdout);
-  assert.match(inventory.stdout, /test inventory OK: 83 files, 516 tests/);
+  assert.match(inventory.stdout, /test inventory OK: 83 files, 522 tests/);
 
   const generated = spawnSync(process.execPath, ['scripts/check-generated-drift.js'], {
     cwd: appRoot,
@@ -241,20 +247,23 @@ test('package verifier accepts the required CLI identity and allowlisted entries
   const packageJson = readJson('package.json');
 
   const issues = collectPackageIssues({
-    packageJson: { ...packageJson, main: 'src/cli/electronMain.js', productName: 'tsukuru-agent' },
+    packageJson,
     entries: REQUIRED_ENTRIES,
     artifactName: `tsukuru-agent-${packageJson.version}-win.zip`,
     expectedVersion: packageJson.version,
   });
 
   assert.deepEqual(issues, []);
+  assert.deepEqual([...REQUIRED_ENTRIES].sort(), ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES', 'tsukuru-agent.exe']);
 });
 
-test('headless packaged entry starts without waiting for GUI readiness and smoke is bounded', () => {
-  const entry = fs.readFileSync(path.join(appRoot, 'src', 'cli', 'electronMain.ts'), 'utf8');
-  assert.match(entry, /runAgent\(process\.argv\.slice\(1\)\)/);
-  assert.doesNotMatch(entry, /whenReady\s*\(/);
-  assert.match(entry, /app\.exit\(code\)/);
+test('native CLI and Electron GUI ship separate entry points and smoke is bounded', () => {
+  const pkg = readJson('package.json');
+  assert.ok(pkg.build.extraResources.some(resource => resource.to === 'tsukuru-agent-gui.exe'
+    && resource.from === 'rust/target/release/tsukuru-agent-gui.exe'));
+  assert.ok(pkg.build.extraResources.includes('./exfiles/**'));
+  assert.match(pkg.scripts['build:cli'], /build:native/);
+  assert.doesNotMatch(pkg.scripts['build:cli'], /electron-builder/);
 
   const verifier = fs.readFileSync(path.join(appRoot, 'scripts', 'verify-package.js'), 'utf8');
   assert.match(verifier, /timeout:\s*15_000/);
@@ -272,6 +281,9 @@ test('packaged smoke exercises bounded success and failure JSON contracts', () =
     assert.deepEqual(args.slice(0, 2), ['run', '--request']);
     assert.equal(options.timeout, 15_000);
     assert.equal(options.killSignal, 'SIGKILL');
+    assert.equal(options.env.PATH, '');
+    assert.equal(options.cwd, options.env.TEMP);
+    assert.notEqual(options.cwd, appRoot);
     const requestPath = args[2];
     calls.push(requestPath);
     if (!fs.existsSync(requestPath)) {
@@ -327,7 +339,7 @@ test('package verifier rejects metadata drift, missing files, and nested outputs
 
   assert.ok(issues.some((issue) => issue.includes('package name')));
   assert.ok(issues.some((issue) => issue.includes('package version')));
-  assert.ok(issues.some((issue) => issue.includes('entry point')));
+  assert.ok(issues.some((issue) => issue.includes('unexpected CLI package entry')));
   assert.ok(issues.some((issue) => issue.includes('missing required entry')));
   assert.ok(issues.some((issue) => issue.includes('forbidden output entry')));
   assert.ok(issues.some((issue) => issue.includes('forbidden external binary')));

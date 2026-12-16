@@ -30,6 +30,12 @@
 - [x] T012 Run required repository and packaged boundary checks; record actual results in verification.md.
 - [x] T013 Update task_plan.md, current state, changelog and release notes; audit every acceptance requirement.
 
+## Stage 11 integration
+
+- [x] T014 Replace CLI dispatch with direct Rust execution and package the Windows executable with its license notices.
+- [x] T015 Connect Electron to the separate native worker and enforce validated workspace selections, progress and cancellation.
+- [x] T016 Compare outputs with synthetic RPG, Wolf and archive fixtures and repeat packaging after relinking.
+
 ## Dependencies and implementation strategy
 
 T001–T003 precede behavior changes. US1 enables US2; US3 needs both. Read-only

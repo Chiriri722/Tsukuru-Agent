@@ -14,7 +14,7 @@ const rendererToMain = new Set<string>([
   'cancelOperation',
 ]);
 
-const rendererInvoke = new Set<string>(['openFolder']);
+const rendererInvoke = new Set<string>(['openFolder', 'workspaceOperation']);
 
 const mainToRenderer = new Set<string>([
   'worked', 'loading', 'loadingTag', 'is_version', 'updateFound',

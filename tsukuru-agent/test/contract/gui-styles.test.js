@@ -49,6 +49,17 @@ test('press and hover feedback is explicit and input-capability aware', () => {
 });
 
 test('progress bars animate compositor transforms instead of layout width', () => {
+  const script = require('typescript').transpile(read('src/html/progressEstimate.ts'));
+  const estimate = require('node:vm').runInNewContext(script + '\ncreateProgressEstimate()');
+  assert.equal(estimate(5, 90000000, false), '');
+  assert.equal(estimate(100, 90000002, false), '');
+  assert.equal(estimate(10, 91000000, false), '');
+  assert.equal(estimate(40, 91002000, false), ' 4초 남음');
+  assert.equal(estimate(1, 91002001, false), '');
+  assert.equal(estimate(0, 91002002, false), '');
+  for (const page of ['main', 'wolf']) {
+    assert.match(read('src/html/' + page + '/index.html'), /progressEstimate\.js[\s\S]+rend(?:erer)?\.js/);
+  }
   for (const relativePath of ['src/html/main/renderer.ts', 'src/html/wolf/rend.ts']) {
     const source = read(relativePath);
     assert.doesNotMatch(source, /\.style\.width\s*=/, relativePath);

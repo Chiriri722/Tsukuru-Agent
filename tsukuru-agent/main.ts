@@ -29,6 +29,8 @@ import { checkForUpdate } from './src/electron/updatePolicy';
 import { terminateTrackedProcesses } from './src/core/processRegistry';
 import { publicErrorMessage } from './src/core/publicError';
 import { registerWindowHandlers } from './src/electron/handlers/windowHandlers';
+import { handleValidated } from './src/electron/ipcRegistration';
+import { runWorkspaceOperation, workspacePicker } from './src/electron/workspaceOperation';
 import { registerSettingsHandlers } from './src/electron/handlers/settingsHandlers';
 import { registerProjectHandlers } from './src/electron/handlers/projectHandlers';
 import { registerOperationHandlers } from './src/electron/handlers/operationHandlers';
@@ -340,11 +342,11 @@ async function extractHandler(ev, arg) {
 }
 
 function setOPath(){
-  if(tools.packed){
+  if(app.isPackaged){
     globalThis.oPath = process.resourcesPath
   }
   else{
-    globalThis.oPath = __dirname
+    globalThis.oPath = path.resolve(__dirname, '../..')
   }
 }
 
@@ -430,6 +432,9 @@ registerSettingsHandlers({
   applysettings: applySettingsHandler,
   closesettings: closeSettingsHandler,
 })
+
+handleValidated('workspaceOperation', (_event, operation) =>
+  runWorkspaceOperation(operation, workspacePicker(dialog, getMainWindow(), globalThis.settings.language === 'en')));
 
 registerProjectHandlers({
   selectFolder: selectFolderHandler,

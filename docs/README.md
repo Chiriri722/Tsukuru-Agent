@@ -1,7 +1,7 @@
 # 내부 문서 안내
 
-현재 상태는 [작업 재개 안내](current-state.md), 최신 우선 작업은 [현재 계획](../task_plan.md)과
-[006 작은 RPG 번역 작업팩](../specs/006-compact-rpg-extraction/spec.md)부터 읽는다.
+Rust CLI와 Electron GUI를 사용하려면 [루트 README](../README.md#사용법)를,
+빌드와 검증을 이어가려면 [작업 재개 안내](current-state.md)를 먼저 읽는다.
 기존 날짜별 리뷰·체크박스는 해당 시점과 브랜치의 기록이다.
 
 ## 읽는 순서
@@ -13,9 +13,9 @@
 | [004 문맥·용어집 준비](../specs/004-review-preparation/spec.md) / [검증](../specs/004-review-preparation/verification.md) | Pro 제안 대조와 독립 구현 | 2026-09-29 로컬 변경 |
 | [D21 검증 결과](../specs/003-translation-validation/verification.md) / [D21 계획](../task_plan.md) | P0–P2 구현, 필수 검사, 실제 작업팩 결과 | 2026-09-13 수락 근거 |
 | [Daybreak 후속 검증](reviews/2026-09-13-daybreak-followup.md) | 원 제안 7개와 구현 전 상태 대조 | 2026-09-13, 합성 15개 사례 |
-| [작업 재개 안내](current-state.md) | 경로, 브랜치, 검증 결과, 다음 작업 | 2026-09-13, D21 수락 상태 |
+| [작업 재개 안내](current-state.md) | Rust CLI 패키징, GUI 연결, 검증 순서 | 2026-12-15, 11단계 로컬 변경 |
 | [코드 리뷰](reviews/2026-09-08.md) | 우선순위, 재현 조건, 개선 방향 | main / hardening-integration 구분 |
-| [루트 README](../README.md) | 현재 main의 실행 방법과 기능 | main 구현 |
+| [루트 README](../README.md) | Windows CLI ZIP 사용법, JSON 요청, GUI 작업 순서 | 이 브랜치의 구현 |
 | [개선 작업 계획서](../New-task-plan.md) | post-v2.5 목표와 완료 조건 | 장기 계획; 실제 통합 상태는 브랜치 대조 필요 |
 | [기준선](baseline.md) | 추적 파일과 로컬 보강 환경의 차이 | 2026-08-19, 17fa6e7 |
 | [진행 기록](../progress.md) / [조사 기록](../findings.md) | 당시 실행·재현·판단 이력 | 날짜별 기록 |

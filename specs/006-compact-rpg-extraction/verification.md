@@ -1,5 +1,36 @@
 # Verification — compact RPG translation packs
 
+## Stage 11 local Windows verification · 2026-12-15
+
+The source was the local working tree based on `e444227`. The public CLI directly
+uses Rust. The Electron adapter launches a separate executable with a bounded
+JSON request and asynchronous cancellation. The GUI keeps the historical RPG
+missing-Extract alert spelling to satisfy its IPC contract. The first regression
+run caught this difference. A captured fast operation also exposed an estimate
+based on the Unix epoch. Progress now resets for each stage, with no estimate
+until multiple samples and at least one second of elapsed time.
+
+| Local check | Result |
+| --- | --- |
+| Rust workspace tests | 51 passed. Clippy passed for the application, CLI operations and Wolf crates. |
+| `npm run verify` and `npm run test:order` | Both passed 535 checks, including subtests. The inventory has 522 declarations in 83 files. |
+| Native CLI versus reference | 58 recorded cases matched, zero skips or fallback calls. No drift. The older recording permits wildcard output lines. |
+| Legacy Node host with Rust RPG instrumentation | 58 cases matched and seven RPG entry points were observed. |
+| CLI in isolation | An empty PATH, empty working directory and a single EXE sufficed. The MV copy was translated, re-extracted and verified with 3/3 entries. The original was unchanged. This used the Windows host with Node installed. |
+| Electron integration | RPG and Wolf output matched the CLI. Cancelling Wolf extraction and application left the 512 source maps intact. All six child processes closed. ASAR, NW.js, TyranoScript and GDevelop outputs matched CLI hashes and preserved their sources. |
+| `npm run test:packaged-gui` | The worker loaded from the packaged ASAR, resolved the companion EXE under resources, created a compact RPG pack and verified all three helper hashes. |
+| Five interleaved process pairs per workload | The packaged CLI was faster on all six workloads than Electron at `fed9878`. Median startup to first detection was 30.46 ms and maximum observed working set was 34.60 MiB. |
+| Windows distribution | Two forced relinks using the same inputs and MSVC toolchain yielded identical four-entry ZIPs. Unpacked size 10,398,676 bytes, ZIP size 4,076,616 bytes. |
+| License and binary boundaries | Checked 192 external Rust crates and 111 npm packages. Verified three bundled helpers and intercepted translator startup before any external call. |
+
+Local ZIP SHA-256 `9fe531ece1776acac47bbe8cdd63ef39c5ce7de575f44d3e6a3881061ce9e84c`.
+The local release manifest is marked dirty. The automated `rust-anything app lift`
+gate remains unresolved. See [the migration handoff](../../tsukuru-agent/rust/HANDOFF.md)
+for the distinction between the direct Rust implementation and generated bridges.
+No hosted CI, real translator invocation, gameplay, signing or publication is claimed.
+
+## Original compact extraction verification
+
 Date: 2026-10-02. Baseline: `main@fc0e9ea`; feature 004/005 changes were already
 uncommitted and remain preserved. This records local implementation and checks,
 not a commit, hosted CI run or release. Node 24.14.0, Electron 43.4.1, Windows.

@@ -31,6 +31,7 @@ export const rendererToMainChannels = [
 
 export const rendererInvokeChannels = [
   'openFolder',
+  'workspaceOperation',
 ] as const;
 
 export const mainToRendererChannels = [

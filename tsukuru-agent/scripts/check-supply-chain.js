@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildNotices } = require('./generate-notices');
+const { generateNotices } = require('./generate-notices');
 
 const ROOT = path.join(__dirname, '..');
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'));
@@ -83,9 +83,8 @@ function main() {
   checkExternalBinaries();
   checkVendoredAssets();
   checkAuditExceptions();
-  const actualNotice = fs.readFileSync(path.join(ROOT, 'THIRD-PARTY-NOTICES'), 'utf8').replace(/\r\n/g, '\n');
-  if (actualNotice !== buildNotices()) fail('THIRD-PARTY-NOTICES drift');
-  process.stdout.write('supply-chain inventory OK: dependencies, binaries, assets, notices, exceptions\n');
+  const { npm, crates } = generateNotices(true);
+  process.stdout.write(`supply-chain inventory OK: ${npm} npm packages, ${crates} Rust crates, binaries, assets, notices, exceptions\n`);
 }
 
 try {

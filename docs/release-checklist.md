@@ -188,6 +188,7 @@ Run:
 
 ```powershell
 npm run test:electron
+npm run test:packaged-gui
 npm run build
 ```
 
@@ -205,6 +206,8 @@ Run:
 ```powershell
 npm run build:cli
 npm run verify:package
+npm run check:rust-supply-chain
+cargo test --workspace --locked --manifest-path rust/Cargo.toml
 npm run release:evidence -- dist-cli/release-evidence dist-cli/tsukuru-agent-2.5.0-win.zip
 ```
 
@@ -212,7 +215,8 @@ Replace the archive name with the version-derived file emitted by the build.
 
 - [x] The packaged executable emits exactly one JSON result on stdout and uses
   exit code 0 for success and 1 for failure.
-- [x] Required CLI/core/engine/schema/license/notice files are present.
+- [x] The Windows CLI ZIP contains exactly `tsukuru-agent.exe`, `LICENSE`,
+  `NOTICE.md` and `THIRD-PARTY-NOTICES`. The executable runs with an empty PATH.
 - [x] GUI-only translation binaries and nested `dist`, `dist-cli`, or `.build`
   trees are absent.
 - [ ] `SHA256SUMS`, release manifest, clean-source manifest, and SPDX 2.3 SBOM

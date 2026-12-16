@@ -7,6 +7,7 @@ import { onValidated } from "../ipcRegistration";
 import { atomicWriteFileSync } from '../../core/atomic';
 import { requestBuffer } from '../../core/httpClient';
 import { registerWolfDecrypterResolver } from '../../js/wolf/extract/decrypter';
+import { verifyExternalBinary } from '../../core/externalBinaryPolicy';
 
 export const WOLFDEC_RELEASE_URL = 'https://github.com/Sinflower/WolfDec/releases/download/v0.3/WolfDec.exe';
 export const WOLFDEC_SHA256 = '847e1812c1150a0cd168400ea3625487707aceb6e625a7324e4dc1a80da0619c';
@@ -38,10 +39,13 @@ async function downloadWolfDec(target: string): Promise<void> {
 let gExt = false
 let acceptedExt = false
 export const ExtentionPath = path.join(app.getPath('userData'), 'Ext')
+export async function resolveVerifiedWolfDec(signal?: AbortSignal): Promise<string | null> {
+    if (signal?.aborted || !await checkExtention('wolfdec', signal) || signal?.aborted) return null;
+    return verifyExternalBinary('wolfdec-v0.3', path.join(ExtentionPath, 'wolfdec.exe'));
+}
+
 export function initExtentions(){
-    registerWolfDecrypterResolver(async () => (
-        (await checkExtention('wolfdec')) ? path.join(ExtentionPath, 'wolfdec.exe') : null
-    ));
+    registerWolfDecrypterResolver(resolveVerifiedWolfDec);
     if(!existsSync(app.getPath('userData'))){
         mkdirSync(app.getPath('userData'))
     }
@@ -67,7 +71,7 @@ export function initExtentions(){
     })
 }
 
-export async function checkExtention(param:'wolfdec') {
+export async function checkExtention(param:'wolfdec', signal?: AbortSignal) {
     const isInstalled = param === 'wolfdec' ? validWolfDec(path.join(ExtentionPath, 'wolfdec.exe')) : false
     const parKo = {
         'wolfdec': '복호화'
@@ -85,6 +89,7 @@ export async function checkExtention(param:'wolfdec') {
         }
         gExt = false
         while(!gExt){
+            if (signal?.aborted) return false;
             await sleep(10)
         }
         return acceptedExt

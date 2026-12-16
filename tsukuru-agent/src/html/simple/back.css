@@ -197,6 +197,39 @@ body {
   font-size: 12px;
 }
 
+.workspace {
+  width: min(90vw, 610px);
+  margin: 20px auto 0;
+  text-align: center;
+  border-top: 1px solid var(--Selected);
+}
+.workspace h2 {
+  margin: 12px 0;
+  font-size: 14px;
+  font-weight: normal;
+}
+.workspace .box2 {
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: var(--Highlight2);
+}
+.workspace .box2:hover:not(:disabled) {
+  background: var(--Selected);
+}
+.workspace output {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-height: 56px;
+  overflow-y: auto;
+}
+
+#mainMenu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .flags {
   display: flex;
   position: absolute;

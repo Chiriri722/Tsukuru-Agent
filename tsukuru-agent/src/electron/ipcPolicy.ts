@@ -174,6 +174,9 @@ export function validateIpcRequest(channel: string, payload: unknown): unknown {
     case 'setheight':
       if (!Number.isInteger(payload) || (payload as number) < 320 || (payload as number) > 1200) invalid(channel);
       return payload;
+    case 'workspaceOperation':
+      if (!['extract', 'pack', 'patch', 'verify', 'apply'].includes(payload as string)) invalid(channel);
+      return payload;
     case 'openFolder':
     case 'gamePatcher':
     case 'projectConvert':

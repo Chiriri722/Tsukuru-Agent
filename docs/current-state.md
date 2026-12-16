@@ -1,4 +1,21 @@
-# 작업 재개 안내 — 2026-10-02
+# 작업 재개 안내 — 2026-12-15
+
+## 11단계 · Rust CLI 배포와 Electron 연결
+
+`feat/rust-migration-phase0`의 10단계 커밋 `e444227`을 기준으로 한 로컬 변경입니다. 사용법은 [루트 README](../README.md#사용법)를 참고하세요. 아래 수락 기록에 적힌 패키지 구성과 측정치는 각 기록의 작성 시점을 기준으로 합니다.
+
+| 작업 | 실행 방법과 확인할 항목 |
+| --- | --- |
+| 개발 환경 | `tsukuru-agent/`에서 `npm ci` 후 `npm run build:native`로 Rust CLI와 GUI용 실행 파일을 빌드합니다. |
+| Windows CLI | `npm run build:cli` 후 `npm run verify:package`를 실행합니다. `dist-cli/tsukuru-agent-2.5.0-win.zip`과 `dist-cli/win-unpacked/`에는 `tsukuru-agent.exe`, `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES`만 포함됩니다. |
+| Electron GUI | `npm start`로 실행하고 `npm run test:electron`으로 연동을 검사합니다. 배포본은 `resources/tsukuru-agent-gui.exe`를 사용합니다. 기존 외부 번역기와 Wolf 보조 도구는 GUI에서 관리합니다. |
+| 동작 대조 | `npm run compile:cli`는 기존 TypeScript 구현을 `.build/app`에 준비합니다. 비교용 빌드와 GUI 빌드는 이 폴더를 공유하므로 순서대로 실행합니다. |
+
+CLI의 `run --request`는 Rust에서 다섯 작업을 처리합니다. 이전 단계의 `RUST_ANYTHING_UNIT_*` 환경 변수로 Node를 선택하는 기능은 제거했습니다. GUI 첫 화면의 **추출**, **RPG 작업팩**, **JSON 패치**, **검증**, **적용**은 선택한 게임이나 작업 폴더를 대상으로 실행합니다. 매니페스트 복구(`recover`)는 CLI에서 요청합니다.
+
+배포 파일을 대조할 때는 같은 입력으로 ZIP을 두 번 빌드해 SHA-256을 비교하고, 각 빌드 직후 `npm run verify:package`를 실행합니다. 검증기는 ZIP과 압축을 푼 파일을 빌드 원본에 대조하고 Windows에서 PATH를 비워 CLI의 정상·오류 응답을 확인합니다. 서명, 게시, 실제 게임 플레이는 [릴리스 체크리스트](release-checklist.md)에서 별도로 확인합니다.
+
+## 006 작은 RPG 번역 작업팩 수락 기록 (2026-10-02)
 
 현재 [006 작은 RPG 번역 작업팩](../specs/006-compact-rpg-extraction/spec.md)의 로컬 수락을 완료했다.
 세 혼합 RPG 게임에서 7.69 / 15.07 / 3.46MB 작업팩을 만들고 원본 대조·재적용을 통과했다.

@@ -1,61 +1,33 @@
-const asar = require('@electron/asar');
+const { deflateSync } = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { inspectDeterministicZip } = require('./normalize-release-zip.js');
+const { createReleaseZip, inspectDeterministicZip } = require('./normalize-release-zip.js');
+const {
+  EXECUTABLE, REQUIRED_ENTRIES, UNPACKED_LIMIT, ZIP_LIMIT,
+  regularFile, releaseFiles, releaseName, requireDirectory,
+} = require('./package-native-cli.js');
 
 const appRoot = path.resolve(__dirname, '..');
 const repositoryUrl = 'https://github.com/Chiriri722/Tsukuru-Agent.git';
-const REQUIRED_ENTRIES = [
-  'package.json',
-  'src/cli/electronMain.js',
-  'src/cli/main.js',
-  'src/cli/run.js',
-  'src/core/container.js',
-  'src/core/runtimeDiagnostics.js',
-  'src/core/electronProfileProbe.js',
-  'src/core/physicalFs.js',
-  'src/core/rpgTranslationPack.js',
-  'src/core/contracts/schemas/v1/rpg-translation-pack.schema.json',
-  'src/core/windowsProbeJob.ps1',
-  'src/core/schema.js',
-  'src/core/validator.js',
-  'src/js/gdevelop/GDevelopService.js',
-  'src/js/rpgmv/RpgMakerService.js',
-  'src/js/tyrano/TyranoService.js',
-  'src/js/wolf/WolfService.js',
-  'LICENSE',
-  'NOTICE.md',
-  'THIRD-PARTY-NOTICES',
-];
-
-function normalizeEntry(entry) {
-  return entry.replaceAll('\\', '/').replace(/^\/+/, '');
-}
 
 function collectPackageIssues({ packageJson, entries, artifactName, expectedVersion }) {
   const issues = [];
-  const normalizedEntries = entries.map(normalizeEntry);
-  const entrySet = new Set(normalizedEntries);
-  const expectedArtifactName = `tsukuru-agent-${expectedVersion}-win.zip`;
-
+  const expectedArtifactName = releaseName(expectedVersion);
   if (packageJson.name !== 'tsukuru-agent') issues.push('package name must be tsukuru-agent');
-  if (packageJson.version !== expectedVersion) issues.push(`package version must be ${expectedVersion}`);
-  if (packageJson.main !== 'src/cli/electronMain.js') issues.push('package entry point must be src/cli/electronMain.js');
+  if (packageJson.version !== expectedVersion) issues.push('package version must be ' + expectedVersion);
   if (packageJson.repository?.url !== repositoryUrl) issues.push('package repository metadata is stale');
-  if (artifactName !== expectedArtifactName) issues.push(`artifact name must be ${expectedArtifactName}`);
+  if (artifactName !== expectedArtifactName) issues.push('artifact name must be ' + expectedArtifactName);
   for (const required of REQUIRED_ENTRIES) {
-    if (!entrySet.has(required)) issues.push(`missing required entry: ${required}`);
+    if (!entries.includes(required)) issues.push('missing required entry: ' + required);
   }
-  for (const entry of normalizedEntries) {
-    if (/^exfiles(?:\/|$)/.test(entry)) {
-      issues.push(`forbidden external binary in CLI core: ${entry}`);
-    }
-    if (/^(?:\.build|dist|dist-cli|test)(?:\/|$)/.test(entry)) {
-      issues.push(`forbidden output entry: ${entry}`);
-    }
+  if (new Set(entries).size !== entries.length) issues.push('duplicate CLI package entries');
+  for (const entry of entries) {
+    if (/^exfiles(?:[\\/]|$)/i.test(entry)) issues.push('forbidden external binary in CLI core: ' + entry);
+    else if (/^(?:\.build|dist|dist-cli|test)(?:[\\/]|$)/i.test(entry)) issues.push('forbidden output entry: ' + entry);
+    else if (!REQUIRED_ENTRIES.includes(entry)) issues.push('unexpected CLI package entry: ' + entry);
   }
   return issues;
 }
@@ -88,9 +60,9 @@ function runPackagedSmoke(executablePath, dependencies = {}) {
     const sourceText = 'Alice';
     const actors = [null, { id: 1, name: sourceText, classId: 0 }];
     fs.writeFileSync(path.join(backupRoot, 'Actors.json'), JSON.stringify(actors));
-    require('../.build/app/src/js/rpgmv/edtool.js').write(packRoot, { main: {
+    fs.writeFileSync(path.join(packRoot, '.extracteddata'), deflateSync(JSON.stringify({ dat: { main: {
       'Actors.json': { data: { '0': { origin: 'Actors.json', val: '1.name', m: 1 } } },
-    } });
+    } } })));
     fs.writeFileSync(path.join(extractRoot, 'Actors.txt'), `${sourceText}\n`);
     fs.writeFileSync(path.join(extractRoot, 'manifest.json'), JSON.stringify({
       schemaVersion: 1,
@@ -120,7 +92,8 @@ function runPackagedSmoke(executablePath, dependencies = {}) {
 
     const execute = (requestPath, label) => {
       const result = spawnProcess(executablePath, ['run', '--request', requestPath], {
-        cwd: appRoot,
+        cwd: smokeRoot,
+        env: { SystemRoot: process.env.SystemRoot, TEMP: smokeRoot, TMP: smokeRoot, PATH: '' },
         encoding: 'utf8',
         windowsHide: true,
         timeout: 15_000,
@@ -176,22 +149,38 @@ function runPackagedSmoke(executablePath, dependencies = {}) {
   return outcome;
 }
 
-function verifyPackage() {
-  const sourcePackage = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
-  const artifactName = `tsukuru-agent-${sourcePackage.version}-win.zip`;
-  const artifactPath = path.join(appRoot, 'dist-cli', artifactName);
-  const asarPath = path.join(appRoot, 'dist-cli', 'win-unpacked', 'resources', 'app.asar');
-  const executablePath = path.join(appRoot, 'dist-cli', 'win-unpacked', 'tsukuru-agent.exe');
-  for (const requiredPath of [artifactPath, asarPath, executablePath]) {
-    if (!fs.existsSync(requiredPath)) throw new Error(`missing packaged artifact: ${requiredPath}`);
-  }
-  const entries = asar.listPackage(asarPath).map(normalizeEntry);
-  const packageJson = JSON.parse(asar.extractFile(asarPath, 'package.json').toString('utf8'));
-  const issues = collectPackageIssues({ packageJson, entries, artifactName, expectedVersion: sourcePackage.version });
+function verifyFiles(root = appRoot) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const expectedVersion = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).version;
+  const artifactName = releaseName(pkg.version);
+  const output = path.join(root, 'dist-cli');
+  const unpacked = path.join(output, 'win-unpacked');
+  requireDirectory(output);
+  requireDirectory(unpacked);
+  const entries = fs.readdirSync(unpacked);
+  const issues = collectPackageIssues({ packageJson: pkg, entries, artifactName, expectedVersion });
   if (issues.length > 0) throw new Error(issues.join('\n'));
+
+  // Bind each unpacked file to the build inputs. Comparing canonical ZIP bytes
+  // also rejects hidden members, altered headers, extra attributes and trailers.
+  const expected = releaseFiles(root);
+  for (const [name, bytes] of expected) {
+    if (!regularFile(path.join(unpacked, name), UNPACKED_LIMIT).equals(bytes)) {
+      throw new Error('unpacked file differs from the build: ' + name);
+    }
+  }
+  const artifactPath = path.join(output, artifactName);
+  if (!regularFile(artifactPath, ZIP_LIMIT).equals(createReleaseZip(expected))) {
+    throw new Error('release ZIP differs from the canonical native CLI payload');
+  }
   const deterministicZip = inspectDeterministicZip(artifactPath);
-  const smoke = runPackagedSmoke(executablePath);
-  return { artifactName, entries: entries.length, deterministicZip, smoke };
+  return { artifactName, entries: entries.length, deterministicZip };
+}
+
+function verifyPackage() {
+  const result = verifyFiles();
+  const smoke = runPackagedSmoke(path.join(appRoot, 'dist-cli', 'win-unpacked', EXECUTABLE));
+  return { ...result, smoke };
 }
 
 if (require.main === module) {
@@ -207,4 +196,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { REQUIRED_ENTRIES, collectPackageIssues, normalizeEntry, runPackagedSmoke, verifyPackage };
+module.exports = { REQUIRED_ENTRIES, collectPackageIssues, runPackagedSmoke, verifyFiles, verifyPackage };

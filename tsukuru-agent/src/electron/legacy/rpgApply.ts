@@ -1,6 +1,6 @@
 /**
  * GUI 'apply' IPC 핸들러(legacy adapter).
- * 실제 로직은 RpgMakerService.apply에 있다.
+ * 작업자가 Rust GUI 실행 파일에 요청을 전달한다.
  * 기존 동작 보존: 성공 시 'alert2'+'loading 0', 실패 시 'alert', 항상 'worked 0'.
  * - Extract/.extracteddata 부재 등 알려진 오류는 평문 메시지(기존과 동일한 안남문)
  * - 예기치 못한 오류는 stack과 절대 경로를 제거한 사용자 메시지
@@ -11,7 +11,8 @@ import { cancelGuiOperation, runGuiOperation } from '../guiWorkerService';
 
 function legacyApplyErrorMessage(error: unknown): string {
     const message = publicErrorMessage(error);
-    return message === 'RPG Extract 디렉터리를 찾을 수 없습니다'
+    // Keep the historical spelling only for the existing GUI alert contract.
+    return message === 'Extract 폴더가 존재하지 않습니다'
         ? 'Extract 폼더가 존재하지 않습니다'
         : message;
 }

@@ -50,7 +50,12 @@ fn link_error(path: &Path) -> OperationError {
     )
 }
 
-fn collect_files(dir: &Path, ext: &str, files: &mut Vec<PathBuf>) -> Result<(), OperationError> {
+fn collect_files(
+    dir: &Path,
+    ext: &str,
+    files: &mut Vec<PathBuf>,
+    token: Option<&CancellationToken>,
+) -> Result<(), OperationError> {
     let entries = fs::read_dir(dir).map_err(io_error)?;
     // libuv's Unix scandir sorts names by their bytes. NTFS supplies its own
     // enumeration order on Windows, shared by Node and std::fs.
@@ -61,6 +66,9 @@ fn collect_files(dir: &Path, ext: &str, files: &mut Vec<PathBuf>) -> Result<(), 
         sorted.into_iter().map(Ok)
     };
     for entry in entries {
+        if let Some(token) = token {
+            throw_if_aborted(token, Some("wolf-extract-scan"))?;
+        }
         let entry = entry.map_err(io_error)?;
         let path = normalize_lexical(&entry.path());
         let stat = fs::symlink_metadata(&path).map_err(io_error)?;
@@ -68,7 +76,7 @@ fn collect_files(dir: &Path, ext: &str, files: &mut Vec<PathBuf>) -> Result<(), 
             return Err(link_error(&path));
         }
         if stat.is_dir() {
-            collect_files(&path, ext, files)?;
+            collect_files(&path, ext, files, token)?;
         } else if !stat.is_file() {
             return Err(OperationError::new(
                 error_codes::MAPPING_CORRUPT,
@@ -127,12 +135,16 @@ fn write_workspace(
     staging: &Path,
     folder: &Path,
     payload: &mut WolfMetadata,
+    token: Option<&CancellationToken>,
     mut progress: impl FnMut(f64),
 ) -> Result<(), OperationError> {
     let mut texts: IndexMap<String, Vec<String>> = IndexMap::new();
     let total_entries = payload.ext.len();
     let mut entries = Vec::with_capacity(total_entries);
     for (idx, entry) in payload.ext.iter_mut().enumerate() {
+        if let Some(token) = token {
+            throw_if_aborted(token, Some("wolf-extract-text"))?;
+        }
         progress(50.0 + (idx as f64 / total_entries as f64) * 50.0);
         // The legacy metadata carries only the most recently seen version.
         // Each cached map, however, identifies its own text encoding.
@@ -171,6 +183,9 @@ fn write_workspace(
         fs::write(text_dir.join(format!("{name}.txt")), lines.join("\n")).map_err(io_error)?;
     }
     progress(0.0);
+    if let Some(token) = token {
+        throw_if_aborted(token, Some("wolf-extract-manifest"))?;
+    }
     let mut manifest = create_manifest("wolf");
     manifest["entries"] = Value::Array(entries);
     let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| io_error(e.into()))?;
@@ -195,6 +210,31 @@ pub fn extract_with_progress(
     folder: &Path,
     options: &Options,
     token: Option<CancellationToken>,
+    warn: impl FnMut(&str),
+    progress: impl FnMut(f64),
+) -> Result<Value, OperationError> {
+    extract_with_archive_handling(
+        folder,
+        options,
+        token,
+        ArchiveHandling::Headless,
+        warn,
+        progress,
+    )
+}
+
+/// Electron checks the selected game for archives and handles tool approval.
+/// Avoid a second scan of adjacent directories in the native GUI worker.
+pub enum ArchiveHandling {
+    Headless,
+    Electron { decrypted: bool },
+}
+
+pub fn extract_with_archive_handling(
+    folder: &Path,
+    options: &Options,
+    token: Option<CancellationToken>,
+    archives: ArchiveHandling,
     mut warn: impl FnMut(&str),
     mut progress: impl FnMut(f64),
 ) -> Result<Value, OperationError> {
@@ -207,8 +247,11 @@ pub fn extract_with_progress(
             Some(json!({"dir": folder})),
         ));
     }
+    let expanded = matches!(archives, ArchiveHandling::Electron { decrypted: true })
+        && folder.join("Data.wolf").is_file();
     if data_dir.file_stem().is_none_or(|name| name != "data")
         && !data_dir.join("Data.wolf").exists()
+        && !expanded
         && !options.force
     {
         return Err(OperationError::new(
@@ -225,20 +268,22 @@ pub fn extract_with_progress(
             Some(json!({"extractDir":extract_dir})),
         ));
     }
-    let search_dir = data_dir
-        .parent()
-        .filter(|x| !x.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    check_links(search_dir)?;
-    let mut encrypted = Vec::new();
-    collect_files(search_dir, "wolf", &mut encrypted)?;
-    if !encrypted.is_empty() {
-        warn("wolf 아카이브 복호화를 건너뛰었습니다(복호화 도구 부재 또는 실패)");
+    if matches!(archives, ArchiveHandling::Headless) {
+        let search_dir = data_dir
+            .parent()
+            .filter(|x| !x.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        check_links(search_dir)?;
+        let mut encrypted = Vec::new();
+        collect_files(search_dir, "wolf", &mut encrypted, token.as_ref())?;
+        if !encrypted.is_empty() {
+            warn("wolf 아카이브 복호화를 건너뛰었습니다(복호화 도구 부재 또는 실패)");
+        }
     }
     data_dir = child_data(&data_dir);
     check_links(&data_dir)?;
     let mut maps = Vec::new();
-    collect_files(&data_dir, "mps", &mut maps)?;
+    collect_files(&data_dir, "mps", &mut maps, token.as_ref())?;
     let mut payload = WolfMetadata {
         ext: Vec::new(),
         cache: IndexMap::new(),
@@ -271,8 +316,14 @@ pub fn extract_with_progress(
         }
     }
     progress(50.0);
-    let mut tx = WorkspaceTransaction::new(&extract_dir, options.force, token)?;
-    write_workspace(&tx.staging_path, folder, &mut payload, progress)?;
+    let mut tx = WorkspaceTransaction::new(&extract_dir, options.force, token.clone())?;
+    write_workspace(
+        &tx.staging_path,
+        folder,
+        &mut payload,
+        token.as_ref(),
+        progress,
+    )?;
     tx.commit(vec![])?;
     Ok(
         json!({"folder":folder, "dataDir":data_dir, "extractDir":extract_dir,

@@ -31,13 +31,12 @@ function trackedRuntimeSnapshot() {
   return new Map(existingFiles.map((file) => [file, sha256(path.join(appRoot, file))]));
 }
 
-test('both GUI and CLI package scripts compile before electron-builder', () => {
+test('GUI packaging compiles Electron and CLI packaging builds the locked Rust executable', () => {
   const scripts = readPackage().scripts;
   assert.equal(scripts.pretest, 'npm run compile');
   for (const [name, compileName, cleanName] of [
     ['build', 'compile:gui', 'clean:gui'],
     ['build2', 'compile:gui', 'clean:gui'],
-    ['build:cli', 'compile:cli', 'clean:cli'],
   ]) {
     const command = scripts[name] || '';
     const compileAt = command.indexOf(`npm run ${compileName}`);
@@ -47,6 +46,9 @@ test('both GUI and CLI package scripts compile before electron-builder', () => {
     assert.ok(cleanAt > compileAt, `${name} must clean its output after compile`);
     assert.ok(builderAt > cleanAt, `${name} must clean before electron-builder`);
   }
+  assert.match(scripts['build:native'], /^cargo build .*--release\b.*--locked\b.*-p tsukuru-agent$/);
+  assert.match(scripts['build:cli'], /^npm run build:native && node scripts\/generate-notices\.js --check && node scripts\/package-native-cli\.js$/);
+  assert.doesNotMatch(scripts['build:cli'], /compile:cli|electron-builder/);
 });
 
 test('output cleanup only accepts the two package output directories', () => {
@@ -59,10 +61,10 @@ test('output cleanup only accepts the two package output directories', () => {
   }
 });
 
-test('development launchers execute the staged application', () => {
+test('development launchers select the staged GUI and native CLI', () => {
   const scripts = readPackage().scripts;
   assert.match(scripts.start2 || '', /^npm run compile\s*&&\s*electron \.build\/app start$/);
-  assert.match(scripts.agent || '', /^npm run compile\s*&&\s*node \.build\/app\/src\/cli\/main\.js$/);
+  assert.equal(scripts.agent, 'node scripts/run-native-cli.js');
 });
 
 test('the test runner serializes staging mutations and owns a disposable temp root', () => {
@@ -91,12 +93,8 @@ test('TypeScript emit and package inputs use an isolated staging tree', () => {
   const guiStage = guiFiles.find((entry) => entry.from === '.build/app');
   assert.ok(!guiStage.filter.includes('!package.json'), 'GUI package metadata is excluded');
 
-  const cliConfig = fs.readFileSync(path.join(appRoot, 'electron-builder.cli.yml'), 'utf8');
-  assert.match(cliConfig, /from:\s*["']?\.build\/app["']?/);
-  assert.match(cliConfig, /^\s+-\s*["']?package\.json["']?\s*$/m);
-  assert.doesNotMatch(cliConfig, /from:\s*["']?\.["']?\s*$/m);
-  assert.match(cliConfig, /extraMetadata:[\s\S]*?main:\s*src\/cli\/electronMain\.js/);
-  assert.doesNotMatch(cliConfig, /^ {2}-\s*["']?src\//m);
+  const { REQUIRED_ENTRIES } = require('../../scripts/package-native-cli.js');
+  assert.deepEqual(REQUIRED_ENTRIES, ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES', 'tsukuru-agent.exe']);
 });
 
 test('tracked regression tests load compiled modules from the staging tree', () => {

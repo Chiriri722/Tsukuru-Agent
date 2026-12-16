@@ -17,6 +17,32 @@ test('rust workspace Cargo.lock resolves exclusively GPL-3.0-compatible external
   assert.ok(report.externalPackages > 0, 'rust workspace must resolve external crates');
 });
 
+test('generated notices cover every locked external crate and npm runtime package with complete license texts', () => {
+  const { buildNotices } = require('../../scripts/generate-notices.js');
+  const notices = buildNotices();
+  const index = fs.readFileSync(path.join(appRoot, 'NOTICE.md'), 'utf8');
+  const lock = fs.readFileSync(path.join(appRoot, 'rust', 'Cargo.lock'), 'utf8');
+  const crateIds = lock.split('[[package]]').filter(section => /^source = /m.test(section)).map(section =>
+    section.match(/^name = "([^"]+)"/m)[1] + '@' + section.match(/^version = "([^"]+)"/m)[1]);
+  assert.equal(crateIds.length, checkRustSupplyChain().externalPackages);
+  const runtimeIds = Object.entries(require('../../package-lock.json').packages)
+    .filter(([location, pkg]) => location.startsWith('node_modules/') && !pkg.dev)
+    .map(([location, pkg]) => location.split('node_modules/').pop() + '@' + pkg.version);
+  const referenced = new Set(Array.from(notices.matchAll(/^\[([A-Z]\d+)\]$/gm), match => match[1]));
+  const rows = new Map(notices.split('\n').filter(line => line.includes('  ') && line.includes('@'))
+    .map(line => [line.split('  ')[0], line]));
+  for (const id of [...crateIds, ...runtimeIds]) {
+    const refs = Array.from((rows.get(id) ?? '').matchAll(/\[(T\d+)\]/g), match => match[1]);
+    assert.ok(refs.length && refs.every(ref => referenced.has(ref)), 'Missing license for ' + id);
+    assert.ok(index.includes('`' + id + '`'), 'Missing index entry for ' + id);
+  }
+  for (const required of ['VoidZero Inc.', 'LongYinan', 'ChenYuheng-MIT', 'Ethiraric-MIT', 'LICENSE-WHATWG']) {
+    assert.ok(notices.includes(required), 'Missing attribution for ' + required);
+  }
+  assert.equal(fs.readFileSync(path.join(appRoot, 'THIRD-PARTY-NOTICES'), 'utf8').replace(/\r\n/g, '\n'), notices);
+  assert.ok(!notices.includes(appRoot));
+});
+
 test('Rust license policy accepts GPL-3.0-compatible SPDX expressions and rejects incompatible ones', () => {
   assert.equal(isLicenseExpressionCompatible('MIT OR Apache-2.0'), true);
   assert.equal(isLicenseExpressionCompatible('MIT / Apache-2.0'), true);

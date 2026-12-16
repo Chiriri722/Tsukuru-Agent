@@ -65,11 +65,13 @@ test('GUI branding and support endpoints belong to Tsukuru Agent', () => {
 
 test('CLI archive naming derives the release version instead of hard-coding it', () => {
   const packageJson = readJson('package.json');
-  const cliBuilder = readTextFromApp('electron-builder.cli.yml');
+  const { releaseName } = require('../../scripts/package-native-cli.js');
 
   assert.equal(packageJson.scripts['check:version'], 'node scripts/check-version.js');
   assert.equal(packageJson.scripts['sync:version'], 'node scripts/sync-version.js');
-  assert.match(cliBuilder, /^artifactName: tsukuru-agent-\$\{version\}-\$\{os\}\.\$\{ext\}$/m);
+  assert.equal(releaseName(packageJson.version), 'tsukuru-agent-2.5.0-win.zip');
+  assert.equal(releaseName('3.2.1-rc.2'), 'tsukuru-agent-3.2.1-rc.2-win.zip');
+  assert.throws(() => releaseName('../other'), /version/);
   assert.match(readTextFromApp('scripts/sync-version.js'), /CHANGELOG\.md/);
   assert.match(readTextFromApp('scripts/check-version.js'), /CHANGELOG\.md/);
 });

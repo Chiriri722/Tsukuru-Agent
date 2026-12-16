@@ -38,6 +38,18 @@
                 <span class="box-title">Wolf RPG</span>
             </button>
         </div>
+        <section class="workspace" aria-labelledby="workspace-title">
+            <h2 id="workspace-title">ASAR · NW.js · TyranoScript · GDevelop</h2>
+            <div class="workspace-actions">
+                <button class="box2" data-workspace="extract" enlang="Extract">추출</button>
+                <button class="box2" data-workspace="pack" enlang="RPG pack">RPG 작업팩</button>
+                <button class="box2" data-workspace="patch" enlang="JSON patch">JSON 패치</button>
+                <button class="box2" data-workspace="verify" enlang="Verify">검증</button>
+                <button class="box2" data-workspace="apply" enlang="Apply">적용</button>
+                <button class="box2" id="workspace-cancel" hidden enlang="Cancel">취소</button>
+            </div>
+            <output id="workspace-status" role="status"></output>
+        </section>
     </div>
     <div class="flags">
         <button type="button" class="box2" id="lang-en">English</button>

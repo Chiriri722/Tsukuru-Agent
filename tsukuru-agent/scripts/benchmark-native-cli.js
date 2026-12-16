@@ -1,5 +1,7 @@
 // Windows: install the locked Node dependencies and build tsukuru-agent --release first.
 // --node-only records the five cold Node samples per workload without a Rust executable.
+// --electron <trunk/win-unpacked/tsukuru-agent.exe> compares the two published CLI layouts.
+// --binary <exe> selects a preview build instead of the default Rust release or packaged CLI.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -21,6 +23,14 @@ const hash = data => crypto.createHash('sha256').update(data).digest('hex');
 const jsonFile = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value));
 
+function dependencyLock(root) {
+  const lock = jsonFile(path.join(root, 'package-lock.json'));
+  // Only the application's own CLI launcher changed. Keep every dependency
+  // (including each dependency's executable mappings) in the comparison.
+  delete lock.packages[''].bin;
+  return lock;
+}
+
 function buildTrunkNode(directory) {
   const cwd = path.dirname(app);
   const revision = execFileSync('git', ['rev-parse', '--verify', 'main^{commit}'], { cwd, encoding: 'utf8' }).trim();
@@ -31,10 +41,43 @@ function buildTrunkNode(directory) {
     'package.json', 'package-lock.json', 'tsconfig.json', 'tsconfig.build.json', 'globals.d.ts', 'main.ts',
     'main_update.ts', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES', 'version.json'], { cwd });
   new AdmZip(zip).extractAllTo(source);
-  assert.deepStrictEqual(jsonFile(path.join(source, 'package-lock.json')), jsonFile(path.join(app, 'package-lock.json')),
+  assert.deepStrictEqual(dependencyLock(source), dependencyLock(app),
     'Trunk and checkout have different dependency locks; install trunk dependencies separately.');
   execFileSync(process.execPath, ['scripts/prepare-build.js', 'cli'], { cwd: source, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
   return { revision, cli: path.join(source, '.build/app/src/cli/main.js') };
+}
+
+// A matching version number alone does not identify the build. Compare every packaged
+// CLI source with the original checkout compiled above. Only PS1 checkout EOLs may differ.
+function inspectElectron(executable, cli) {
+  const archive = path.join(path.dirname(executable), 'resources/app.asar');
+  const manifest = JSON.parse(asar.extractFile(archive, 'package.json').toString());
+  assert.equal(manifest.main, 'src/cli/electronMain.js');
+  assert.equal(manifest.name, 'tsukuru-agent');
+  const root = path.resolve(path.dirname(cli), '../..');
+  assert.equal(manifest.version, jsonFile(path.join(root, 'package.json')).version);
+  const staged = fs.readdirSync(path.join(root, 'src'), { recursive: true })
+    .map(name => path.join('src', name))
+    .filter(name => /^src\/(cli\/|core\/|js\/|utils\.js$)/.test(name.replaceAll('\\', '/'))
+      && fs.statSync(path.join(root, name)).isFile()).sort();
+  const packaged = asar.listPackage(archive).map(name => name.slice(1))
+    .filter(name => name.startsWith('src' + path.sep) && !asar.statFile(archive, name).files).sort();
+  assert.deepStrictEqual(packaged, staged);
+  for (const name of staged) {
+    const digest = bytes => hash(name.endsWith('.ps1') ? bytes.toString().replaceAll('\r\n', '\n') : bytes);
+    assert.equal(digest(asar.extractFile(archive, name)), digest(fs.readFileSync(path.join(root, name))),
+      'The Electron CLI differs from main at ' + name);
+  }
+  return { version: manifest.version, sourceFiles: packaged.length, archiveSha256: hash(fs.readFileSync(archive)) };
+}
+
+function packageSize(executable, version) {
+  const root = path.dirname(executable);
+  const zip = path.join(root, '..', 'tsukuru-agent-' + version + '-win.zip');
+  const files = fs.readdirSync(root, { recursive: true }).map(name => fs.statSync(path.join(root, name)));
+  const unpackedBytes = files.reduce((sum, entry) => sum + (entry.isFile() ? entry.size : 0), 0);
+  const zipBytes = fs.statSync(zip).size;
+  return { unpackedBytes, zipBytes, zipSha256: hash(fs.readFileSync(zip)) };
 }
 
 // Query the kernel's process creation and exit times and working-set high-water mark on
@@ -57,6 +100,8 @@ class ProcessMeter {
     static extern bool GetProcessMemoryInfo(IntPtr handle, [In, Out] byte[] counters, int size);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetProcessTimes(IntPtr handle, out long created, out long exited, out long kernel, out long user);
+    [DllImport("kernel32.dll")]
+    static extern void GetSystemTimePreciseAsFileTime(out long now);
 
     static int Main(string[] args) {
         // Windows filenames cannot contain quotes. All other arguments are fixed CLI tokens.
@@ -70,6 +115,12 @@ class ProcessMeter {
         using (var p = Process.Start(info)) {
             var handle = p.Handle;
             var stdout = p.StandardOutput.ReadToEndAsync();
+            // Timestamp the first progress line received, before detection and
+            // validation finish. Keep kernel creation-to-exit as a separate metric.
+            var firstLine = p.StandardError.ReadLineAsync();
+            if (!firstLine.Wait(120000)) { p.Kill(); p.WaitForExit(); throw new TimeoutException("No CLI response"); }
+            long received;
+            GetSystemTimePreciseAsFileTime(out received);
             var stderr = p.StandardError.ReadToEndAsync();
             if (!p.WaitForExit(120000)) { p.Kill(); p.WaitForExit(); throw new TimeoutException("CLI timed out"); }
             int size = 8 + 8 * IntPtr.Size;
@@ -81,9 +132,12 @@ class ProcessMeter {
             ulong peak = IntPtr.Size == 8 ? BitConverter.ToUInt64(counters, 8) : BitConverter.ToUInt32(counters, 8);
             if (peak == 0 || exited <= created) throw new IOException("Windows did not return valid process metrics");
             double elapsed = (exited - created) / 10000.0;
-            File.WriteAllLines(args[0], new string[] { elapsed.ToString("R", CultureInfo.InvariantCulture), peak.ToString() });
+            double startup = (received - created) / 10000.0;
+            File.WriteAllLines(args[0], new string[] { elapsed.ToString("R", CultureInfo.InvariantCulture),
+                peak.ToString(), startup.ToString("R", CultureInfo.InvariantCulture) });
             Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             Console.Out.Write(stdout.Result);
+            Console.Error.WriteLine(firstLine.Result);
             Console.Error.Write(stderr.Result);
             return p.ExitCode;
         }
@@ -111,8 +165,8 @@ function baselineOperation(cli, req) {
   return result;
 }
 
-function prepareWolf(root) {
-  const { sourceRoot, manifest } = createWolfFixture(root, config);
+function prepareWolf(root, settings = config) {
+  const { sourceRoot, manifest } = createWolfFixture(root, settings);
   const file = 'map.mps';
   const bytes = fs.readFileSync(path.join(sourceRoot, file));
   const extract = path.join(sourceRoot, '_Extract');
@@ -171,6 +225,8 @@ async function prepareArchive(id, root, cli) {
 
 async function prepare(id, root, cli) {
   fs.mkdirSync(root);
+  // Include a real successful request, one parsed message and all stdout/exit overhead.
+  if (id === 'startup') return prepareWolf(root, { wolfEntries: 1 });
   if (id === 'wolf') return prepareWolf(root);
   if (id === 'gdevelop') return request('extract', prepareGdevelop(root, config.gdevelopEntries));
   if (id === 'rpgmv') {
@@ -248,48 +304,65 @@ function verifyRun(id, result) {
     artifacts = { manifest, text: hash(fs.readFileSync(textFile)) };
   } else {
     assert.ok(result.validation.ok);
-    const min = { wolf: config.wolfEntries, tyrano: config.tyranoFiles * config.tyranoLines, rpgmv: config.rpgMaps * config.rpgCommands }[id];
+    const min = { startup: 1, wolf: config.wolfEntries, tyrano: config.tyranoFiles * config.tyranoLines, rpgmv: config.rpgMaps * config.rpgCommands }[id];
     assert.ok(result.validation.entriesChecked >= min, id + ' verified only ' + result.validation.entriesChecked);
   }
   return { result, artifacts };
 }
 
-function measured(runtime, binary, cli, reqFile, meter, log) {
-  const env = { ...process.env };
-  if (runtime === 'rust') env.RUST_ANYTHING_FALLBACK_LOG = log;
+function measured(runtime, command, reqFile, meter, log, startup) {
+  const profile = fs.mkdtempSync(path.join(path.dirname(log), runtime + '-profile-'));
+  const env = { ...process.env, APPDATA: profile, LOCALAPPDATA: profile };
+  delete env.ELECTRON_RUN_AS_NODE;
+  if (runtime === 'rust') {
+    // Stage 10 creates this log; lifted builds do not. Either way no original may run.
+    fs.writeFileSync(log, '', { flag: 'wx' });
+    env.RUST_ANYTHING_FALLBACK_LOG = log;
+    for (const name of Object.keys(env)) {
+      if (name.toUpperCase() === 'PATH' || name.startsWith('RUST_ANYTHING_UNIT_')) delete env[name];
+    }
+    env.PATH = profile;
+  }
   const metricsFile = log + '-' + runtime + '.metrics';
-  const command = runtime === 'node' ? [process.execPath, cli] : [binary];
   const proc = spawnSync(meter, [metricsFile, ...command, 'run', '--request', reqFile], {
-    windowsHide: true, env, encoding: 'utf8', timeout: 150000, maxBuffer: 8388608,
+    cwd: profile, windowsHide: true, env, encoding: 'utf8', timeout: 150000, maxBuffer: 8388608,
   });
   assert.equal(proc.status, 0, proc.stdout || proc.stderr || String(proc.error));
-  const [elapsedMs, peakRssBytes] = fs.readFileSync(metricsFile, 'utf8').trim().split(/\r?\n/).map(Number);
+  const [elapsedMs, peakRssBytes, firstProgressMs] = fs.readFileSync(metricsFile, 'utf8').trim().split(/\r?\n/).map(Number);
   assert.ok(elapsedMs > 0 && peakRssBytes > 0);
   if (runtime === 'rust') assert.equal(fs.readFileSync(log, 'utf8'), '', 'Native CLI called the original');
-  return { result: JSON.parse(proc.stdout), elapsedMs, peakRssBytes };
+  const sample = { result: JSON.parse(proc.stdout), elapsedMs, peakRssBytes };
+  if (startup) {
+    assert.match(proc.stderr, /^\[progress\] detection\r?\n/);
+    assert.ok(firstProgressMs > 0 && Number.isFinite(firstProgressMs));
+    sample.firstProgressMs = firstProgressMs;
+  }
+  return sample;
 }
 
 function median(samples) {
-  return Object.fromEntries(['elapsedMs', 'peakRssBytes'].map(key => {
+  return Object.fromEntries(Object.keys(samples[0]).map(key => {
     const sorted = samples.map(sample => sample[key]).sort((a, b) => a - b);
     return [key, sorted[Math.floor(sorted.length / 2)]];
   }));
 }
 
-async function runCase(id, temp, meter, binary, cli, iterations, nodeOnly) {
+async function runCase(id, temp, meter, cli, iterations, commands) {
+  const reference = commands.electron ? 'electron' : 'node';
   const root = path.join(temp, id);
   const req = await prepare(id, root, cli);
   const reqFile = path.join(temp, id + '-request.json');
   writeJson(reqFile, req);
   const inputHash = hash(JSON.stringify(treeEntries(req.projectPath)));
   const archiveSourceHash = req.options.containerSourcePath && hash(JSON.stringify(treeEntries(req.options.containerSourcePath)));
-  const samples = { node: [], rust: [] };
+  const samples = { [reference]: [], rust: [] };
   let expected;
   for (let i = 0; i < iterations; i++) {
-    const pair = nodeOnly ? ['node'] : i % 2 ? ['rust', 'node'] : ['node', 'rust'];
+    const pair = commands.rust ? [reference, 'rust'] : [reference];
+    if (i % 2) pair.reverse();
     for (const runtime of pair) {
       const log = path.join(temp, id + '-fallback-' + i + '.log');
-      const { result, ...metrics } = measured(runtime, binary, cli, reqFile, meter, log);
+      const { result, ...metrics } = measured(runtime, commands[runtime], reqFile, meter, log, id === 'startup');
       const actual = verifyRun(id, result);
       if (expected) assert.deepStrictEqual(actual, expected);
       else expected = actual;
@@ -301,17 +374,22 @@ async function runCase(id, temp, meter, binary, cli, iterations, nodeOnly) {
       samples[runtime].push(metrics);
     }
   }
-  const node = median(samples.node);
+  const baseline = median(samples[reference]);
   const row = { id, operation: req.operation, inputHash, archiveSourceHash,
     entries: expected.result.stats.entries, artifactEvidence: expected.artifacts && hash(JSON.stringify(expected.artifacts)),
-    node, samples };
-  if (!nodeOnly) {
+    [reference]: baseline, samples };
+  if (commands.rust) {
     row.rust = median(samples.rust);
-    row.elapsedReduction = 1 - row.rust.elapsedMs / node.elapsedMs;
-    row.rssReduction = 1 - row.rust.peakRssBytes / node.peakRssBytes;
-    row.checks = { medianRssReduction: row.rssReduction >= 0.5,
-      everyRustPeakBelow40MB: samples.rust.every(s => s.peakRssBytes < capBytes) };
-    if (['wolf', 'asar', 'nwjs'].includes(id)) row.checks.medianElapsedReduction = row.elapsedReduction >= 0.4;
+    row.elapsedReduction = 1 - row.rust.elapsedMs / baseline.elapsedMs;
+    row.rssReduction = 1 - row.rust.peakRssBytes / baseline.peakRssBytes;
+    row.checks = { everyRustPeakBelow40MB: samples.rust.every(s => s.peakRssBytes < capBytes) };
+    if (commands.electron) {
+      row.checks.fasterThanElectron = row.elapsedReduction > 0;
+      if (id === 'startup') row.checks.medianFirstProgressBelow50Ms = row.rust.firstProgressMs < 50;
+    } else {
+      row.checks.medianRssReduction = row.rssReduction >= 0.5;
+      if (['wolf', 'asar', 'nwjs'].includes(id)) row.checks.medianElapsedReduction = row.elapsedReduction >= 0.4;
+    }
     row.pass = Object.values(row.checks).every(Boolean);
   }
   return row;
@@ -322,8 +400,12 @@ async function main() {
   const nodeOnly = args.includes('--node-only');
   const iterations = args.includes('--smoke') ? 1 : 5;
   assert.equal(process.platform, 'win32', 'The process meter requires Windows.');
+  const electronIndex = args.indexOf('--electron');
+  const electron = electronIndex >= 0 ? path.resolve(args[electronIndex + 1]) : null;
+  assert.ok(!electron || !nodeOnly, '--electron and --node-only are mutually exclusive');
   const binaryIndex = args.indexOf('--binary');
-  const binary = binaryIndex >= 0 ? path.resolve(args[binaryIndex + 1]) : path.join(app, 'rust/target/release/tsukuru-agent.exe');
+  const binary = binaryIndex >= 0 ? path.resolve(args[binaryIndex + 1])
+    : path.join(app, electron ? 'dist-cli/win-unpacked/tsukuru-agent.exe' : 'rust/target/release/tsukuru-agent.exe');
   if (!nodeOnly) assert.ok(fs.existsSync(binary), 'Build the Rust release binary or supply --binary <path>.');
   const nativeSha256 = nodeOnly ? null : hash(fs.readFileSync(binary));
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsukuru-cli-bench-'));
@@ -333,6 +415,8 @@ async function main() {
   fs.mkdirSync(tmpRoot, { recursive: true });
   const trunkBuild = fs.mkdtempSync(path.join(tmpRoot, 'cli-benchmark-trunk-'));
   let nodeRevision;
+  let electronBuild;
+  let distribution;
   const cases = [];
   try {
     const pinnedBinary = path.join(temp, 'tsukuru-agent.exe');
@@ -342,28 +426,45 @@ async function main() {
     }
     const baseline = buildTrunkNode(trunkBuild);
     nodeRevision = baseline.revision;
+    const commands = electron ? { electron: [electron] } : { node: [process.execPath, baseline.cli] };
+    if (!nodeOnly) commands.rust = [pinnedBinary];
+    if (electron) {
+      electronBuild = { ...inspectElectron(electron, baseline.cli), sha256: hash(fs.readFileSync(electron)) };
+      if (binaryIndex < 0) {
+        const original = packageSize(electron, electronBuild.version);
+        const rust = packageSize(binary, jsonFile(path.join(app, 'package.json')).version);
+        distribution = { electron: original, rust, pass: rust.unpackedBytes < 30000000 && rust.zipBytes < 15000000 };
+      }
+    }
     const meter = buildMeter(temp);
     const caseIndex = args.indexOf('--case');
-    const selected = caseIndex >= 0 ? [args[caseIndex + 1]] : CASE_IDS;
+    const available = electron ? ['startup', ...CASE_IDS] : CASE_IDS;
+    const selected = caseIndex >= 0 ? [args[caseIndex + 1]] : available;
     for (const id of selected) {
-      assert.ok(CASE_IDS.includes(id), 'Unknown benchmark case: ' + id);
+      assert.ok(available.includes(id), 'Unknown benchmark case: ' + id);
       try {
-        const row = await runCase(id, temp, meter, pinnedBinary, baseline.cli, iterations, nodeOnly);
+        const row = await runCase(id, temp, meter, baseline.cli, iterations, commands);
         cases.push(row);
-        console.error(id, JSON.stringify({ node: row.node, rust: row.rust, pass: row.pass }));
+        console.error(id, JSON.stringify({ node: row.node, electron: row.electron, rust: row.rust, pass: row.pass }));
       } catch (error) {
         cases.push({ id, pass: false, error: error.message });
         console.error(id, error.message);
       }
     }
+    if (electron) {
+      assert.equal(hash(fs.readFileSync(electron)), electronBuild.sha256, 'Electron baseline changed during measurement');
+      assert.equal(hash(fs.readFileSync(path.join(path.dirname(electron), 'resources/app.asar'))),
+        electronBuild.archiveSha256, 'Electron application changed during measurement');
+    }
+    if (!nodeOnly) assert.equal(hash(fs.readFileSync(binary)), nativeSha256, 'Rust build changed during measurement');
   } finally {
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
     fs.rmSync(trunkBuild, { recursive: true, force: true, maxRetries: 3 });
   }
   console.log(JSON.stringify({ profile: 'ci', iterations, mode: nodeOnly ? 'node-only' : 'interleaved',
     platform: process.platform, arch: process.arch, nodeVersion: process.version,
-    nodeRevision, nativeSha256, cases }, null, 2));
-  if (cases.some(row => row.pass === false)) process.exitCode = 1;
+    nodeRevision, electronBuild, distribution, nativeSha256, cases }, null, 2));
+  if (distribution?.pass === false || cases.some(row => row.pass === false)) process.exitCode = 1;
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

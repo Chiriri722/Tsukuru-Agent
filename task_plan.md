@@ -1,6 +1,11 @@
 # Task Plan: Tsukuru Extractor Headless CLI 개조 (a.k.a Tsukuru agent)
 
-> **현재 계획 + 구현 이력:** D24 작은 RPG 번역 작업팩 추출의 구현과 로컬 검증을 완료했습니다. 다음 순서는 D22-05 실패 작업팩 대조 → D22-06 실게임 검증입니다. D23·D22·D21과 초기 개조 이력은 보존합니다.
+## Rust 전환 11단계 (2026-12-15)
+
+Windows CLI를 Rust 실행 파일로 패키징하고 Electron에서 별도 Rust 작업자를 실행한다.
+작업자 취소, 패키지 구성, 동등성 및 미완료 항목은
+[이식 인계](tsukuru-agent/rust/HANDOFF.md)와 [검증 기록](specs/006-compact-rpg-extraction/verification.md)에 남긴다.
+아래 D24 이전의 실게임 검사와 게시 관련 기록은 당시 상태를 유지한다.
 
 ## 현재 상태 — D24 혼합 RPG 선택 추출 (2026-10-02)
 

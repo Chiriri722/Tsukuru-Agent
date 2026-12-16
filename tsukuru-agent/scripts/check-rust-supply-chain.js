@@ -138,21 +138,44 @@ function loadCargoMetadata(manifestPath = defaultManifest) {
     maxBuffer: 16 * 1024 * 1024,
   });
   if (result.status !== 0) {
-    throw new Error(`cargo metadata failed: ${result.stderr || result.stdout}`);
+    throw new Error(`cargo metadata failed: ${result.error?.message || result.stderr || result.stdout}`);
   }
   return JSON.parse(result.stdout);
 }
 
-function checkRustSupplyChain(manifestPath = defaultManifest) {
+function loadRustInventory(manifestPath = defaultManifest) {
   const metadata = loadCargoMetadata(manifestPath);
-  const memberIds = Array.isArray(metadata.workspace_members) ? metadata.workspace_members : [];
-  const memberSet = new Set(memberIds);
-  const externalPackages = metadata.packages.filter((pkg) => !memberSet.has(pkg.id));
-  const issues = collectRustLicenseIssues(metadata.packages, memberIds);
+  const memberSet = new Set(metadata.workspace_members);
+  const crates = metadata.packages.filter(pkg => !memberSet.has(pkg.id));
+  const issues = collectRustLicenseIssues(metadata.packages, metadata.workspace_members);
   if (issues.length > 0) {
     throw new Error(issues.join('\n'));
   }
-  return { totalPackages: metadata.packages.length, externalPackages: externalPackages.length };
+  // Stable notice references and SPDX ids regardless of Cargo's enumeration order.
+  crates.sort((left, right) => {
+    const a = `${left.name} ${left.version}`;
+    const b = `${right.name} ${right.version}`;
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  // Cargo ids and manifest paths can contain local paths. Keep them out of generated files.
+  return {
+    totalPackages: metadata.packages.length,
+    crates: crates.map(pkg => ({
+      name: pkg.name,
+      version: pkg.version,
+      license: normalizeSpdxSpacing(pkg.license),
+      directory: path.dirname(pkg.manifest_path),
+      repository: pkg.repository,
+      resolved: pkg.source === 'registry+https://github.com/rust-lang/crates.io-index'
+        ? `https://crates.io/api/v1/crates/${pkg.name}/${pkg.version}/download`
+        : 'NOASSERTION',
+    })),
+  };
+}
+
+function checkRustSupplyChain(manifestPath = defaultManifest) {
+  const inventory = loadRustInventory(manifestPath);
+  return { totalPackages: inventory.totalPackages, externalPackages: inventory.crates.length };
 }
 
 if (require.main === module) {
@@ -171,4 +194,5 @@ module.exports = {
   checkRustSupplyChain,
   collectRustLicenseIssues,
   isLicenseExpressionCompatible,
+  loadRustInventory,
 };

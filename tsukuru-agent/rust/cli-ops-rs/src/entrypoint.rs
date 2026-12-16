@@ -16,12 +16,7 @@ fn invalid(message: impl Into<String>) -> OperationError {
     OperationError::new(error_codes::REQUEST_INVALID, message, None)
 }
 
-pub struct Input {
-    pub request: Value,
-    pub stdin: Option<Vec<u8>>,
-}
-
-pub fn load(args: &[OsString]) -> Result<Input, OperationError> {
+pub fn load(args: &[OsString]) -> Result<Value, OperationError> {
     let command = args.first().map(|name| name.to_string_lossy());
     if command.as_deref() != Some("run") {
         let name = command.as_deref().unwrap_or("(없음)");
@@ -66,16 +61,12 @@ pub fn load(args: &[OsString]) -> Result<Input, OperationError> {
         error
     })?;
     let text = String::from_utf8_lossy(&bytes);
-    let request = js_json::parse(&text).map_err(|err| {
+    js_json::parse(&text).map_err(|err| {
         OperationError::new(
             error_codes::REQUEST_INVALID,
             "요청 JSON 파싱에 실패했습니다",
             Some(serde_json::json!({"cause":js_json::syntax_error(&text,&err)})),
         )
-    })?;
-    Ok(Input {
-        request,
-        stdin: stdin.then_some(bytes),
     })
 }
 
